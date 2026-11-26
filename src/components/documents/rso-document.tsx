@@ -1,5 +1,6 @@
 import React from "react";
 import { Text } from "@react-pdf/renderer";
+import { splitPhotoNcs } from "@/modules/rdo/domain/photo-ncs";
 import {
   RDO_ACTIVITY_STATUS_LABELS,
   RDO_SITUATION_LABELS,
@@ -161,6 +162,7 @@ function RsoDocument({ report, project, code }: { report: RsoReport; project: Ro
               meta: [rdoNumberById.has(p.rdoId) ? `RDO #${rdoNumberById.get(p.rdoId)}` : null, p.locationText, p.timestamp]
                 .filter(Boolean)
                 .join(" · "),
+              notes: splitPhotoNcs(p.nonConformityText).map((nc) => `Não conformidade: ${nc}`),
             }))}
           />
         </Section>

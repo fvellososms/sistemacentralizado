@@ -519,6 +519,30 @@ export class DrizzleRdoRepository implements RdoRepository {
         }
       }
 
+      // Existing photos keep their image; only the linked data changes. New ones are inserted.
+      // Nothing is deleted here: photos are removed one by one from the RDO details screen.
+      if (Array.isArray(body.photos)) {
+        for (const photo of body.photos) {
+          const linked = {
+            activityName: photo.activityName || "Serviço Geral de Canteiro",
+            nonConformityText: photo.nonConformityText || null,
+            caption: photo.caption || "",
+            showWatermark: photo.showWatermark !== false,
+          };
+          if (photo.id) {
+            await db.update(rdoPhotos).set(linked).where(and(eq(rdoPhotos.id, photo.id), eq(rdoPhotos.rdoId, id)));
+          } else if (photo.photoUrl) {
+            await db.insert(rdoPhotos).values({
+              ...linked,
+              rdoId: id,
+              photoUrl: photo.photoUrl,
+              timestamp: photo.timestamp || `${existing.date} ${new Date().toTimeString().slice(0, 8)}`,
+              locationText: photo.locationText || "Canteiro de Obras",
+            });
+          }
+        }
+      }
+
       return updated;
     } catch (e) {
       markRdoDbDown();

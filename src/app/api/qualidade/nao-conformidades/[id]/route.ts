@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { defaultNaoConformidadeRepository, getNaoConformidadeDetail, resolveNaoConformidade } from "@/modules/quality/server";
+import { defaultNaoConformidadeRepository, deleteNaoConformidade, getNaoConformidadeDetail, resolveNaoConformidade } from "@/modules/quality/server";
 import { requireAdmin } from "@/modules/users/server";
 import { AppError } from "@/shared/errors/AppError";
 import { errorResponse } from "@/shared/http/route-error";
@@ -26,5 +26,15 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return NextResponse.json({ naoConformidade });
   } catch (error) {
     return errorResponse(error, "Falha ao atualizar a oportunidade de melhoria.", "PATCH /api/qualidade/nao-conformidades/[id]");
+  }
+}
+
+export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const admin = await requireAdmin();
+    await deleteNaoConformidade(await parseIdParam(params), admin);
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    return errorResponse(error, "Falha ao excluir a oportunidade de melhoria.", "DELETE /api/qualidade/nao-conformidades/[id]");
   }
 }

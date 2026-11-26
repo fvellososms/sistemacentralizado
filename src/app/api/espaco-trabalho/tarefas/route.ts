@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createTask, listTasks } from "@/modules/workspace/server";
+import { getSessionUser } from "@/modules/users/server";
 import { AppError } from "@/shared/errors/AppError";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +12,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const task = await createTask(await request.json());
+    const task = await createTask(await request.json(), undefined, await getSessionUser());
     return NextResponse.json({ task, message: "Tarefa criada." }, { status: 201 });
   } catch (error) {
     if (error instanceof AppError) return NextResponse.json({ error: error.message }, { status: error.statusCode });

@@ -13,19 +13,22 @@ import {
   filterActivities,
   mergeNames,
   summarizeActivities,
+  taskToActivity,
   todayInSaoPaulo,
   upcomingVisits,
   type Activity,
   type ActivityFilters,
   type ActivitySource,
+  type Task,
 } from "@/modules/workspace";
 import { ActivityFormModal } from "./ActivityFormModal";
+import { TaskFormModal } from "./TaskFormModal";
 import { VisitFormModal } from "./VisitFormModal";
 import { ActivityTable } from "./ActivityTable";
 import { QuantityBars, SendStatusDonut, TeamDeliveries, WeeklyTrendChart } from "./charts";
 import { SectionLabel } from "./TaskBoardSection";
 import { TaskBoardSummaryPanel } from "./TaskBoardView";
-import { NO_ACTIVITIES, NO_TEAM, fetchActivities, fetchClientCompanyNames, fetchTeam } from "./api";
+import { NO_ACTIVITIES, NO_TASKS, NO_TEAM, fetchActivities, fetchTasks, notifyTasksChanged, fetchClientCompanyNames, fetchTeam } from "./api";
 import {
   Avatar,
   EmptyPanel,
@@ -78,12 +81,21 @@ const filterLabelClass = "block text-[10px] font-semibold uppercase tracking-wid
 
 export function WorkspaceActivitiesView({ variant }: { variant: Variant }) {
   const { profile } = useApp();
-  const { data: activities, loading, error: loadError, reload } = useFetched(fetchActivities, NO_ACTIVITIES);
+  const { data: stored, loading, error: loadError, reload: reloadActivities } = useFetched(fetchActivities, NO_ACTIVITIES);
+  const { data: tasks, reload: reloadTasks } = useFetched(fetchTasks, NO_TASKS);
+  const today = todayInSaoPaulo();
+  // Tasks from the task board count as manual activities (read-only mirror, edited through the task form).
+  const activities = useMemo(() => [...stored, ...tasks.map((t) => taskToActivity(t, today))], [stored, tasks, today]);
+  const reload = () => {
+    reloadActivities();
+    reloadTasks();
+  };
   const { data: clientCompanies } = useFetched(fetchClientCompanyNames, WORKSPACE_CLIENT_COMPANIES);
   const { data: team } = useFetched(fetchTeam, NO_TEAM);
   const [filters, setFilters] = useState<ActivityFilters>(EMPTY_FILTERS);
   // kind decides the form: visits and manual activities have different fields
   const [editing, setEditing] = useState<{ kind: "visita" | "manual"; activity: Activity | null } | null>(null);
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [deleting, setDeleting] = useState<Activity | null>(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
   const [notice, setNotice] = useState<NoticeState>(null);
@@ -97,7 +109,6 @@ export function WorkspaceActivitiesView({ variant }: { variant: Variant }) {
   const manual = useMemo(() => filtered.filter((r) => r.source === "manual"), [filtered]);
   const hasFilters = Boolean(filters.from || filters.to || filters.company || filters.collaborator);
   const invalidRange = Boolean(filters.from && filters.to && filters.from > filters.to);
-  const today = todayInSaoPaulo();
   const upcoming = useMemo(() => upcomingVisits(activities, today), [activities, today]);
   const canCreateVisit = variant === "overview" || variant === "visita";
   const canCreateManual = variant === "overview" || variant === "manual";
@@ -111,9 +122,11 @@ export function WorkspaceActivitiesView({ variant }: { variant: Variant }) {
     if (!deleting) return;
     setDeletingBusy(true);
     try {
-      const res = await fetch(`/api/espaco-trabalho/atividades/${deleting.id}`, { method: "DELETE" });
+      const url = deleting.taskId ? `/api/espaco-trabalho/tarefas/${deleting.taskId}` : `/api/espaco-trabalho/atividades/${deleting.id}`;
+      const res = await fetch(url, { method: "DELETE" });
       if (!res.ok) throw new Error(await readApiError(res, "Não foi possível excluir o registro."));
-      setNotice({ ok: true, text: deleting.source === "visita" ? "Visita excluída." : "Atividade excluída." });
+      if (deleting.taskId) notifyTasksChanged();
+      setNotice({ ok: true, text: deleting.taskId ? "Tarefa excluída." : deleting.source === "visita" ? "Visita excluída." : "Atividade excluída." });
       reload();
     } catch (e) {
       setNotice({ ok: false, text: e instanceof Error ? e.message : "Não foi possível excluir o registro." });
@@ -290,7 +303,10 @@ export function WorkspaceActivitiesView({ variant }: { variant: Variant }) {
             <ActivityTable
               rows={filtered}
               title={copy.table}
-              onEdit={(activity) => setEditing({ kind: activity.source === "visita" ? "visita" : "manual", activity })}
+              onEdit={(activity) => {
+                if (activity.taskId) setEditingTask(tasks.find((t) => t.id === activity.taskId) ?? null);
+                else setEditing({ kind: activity.source === "visita" ? "visita" : "manual", activity });
+              }}
               onDelete={setDeleting}
             />
           </>
@@ -326,9 +342,25 @@ export function WorkspaceActivitiesView({ variant }: { variant: Variant }) {
         />
       )}
 
+      {editingTask && (
+        <TaskFormModal
+          task={editingTask}
+          team={team}
+          defaultCollaboratorId={profile?.id}
+          companies={companies}
+          onClose={() => setEditingTask(null)}
+          onSaved={(message) => {
+            setEditingTask(null);
+            setNotice({ ok: true, text: message });
+            notifyTasksChanged();
+            reload();
+          }}
+        />
+      )}
+
       <ConfirmModal
         isOpen={Boolean(deleting)}
-        title={deleting?.source === "visita" ? "Excluir visita" : "Excluir atividade"}
+        title={deleting?.taskId ? "Excluir tarefa" : deleting?.source === "visita" ? "Excluir visita" : "Excluir atividade"}
         description={`Excluir “${deleting?.category ?? ""}” de ${deleting?.company ?? ""} (${deleting ? formatShortDate(deleting.occurredOn) : ""})? Esta ação não pode ser desfeita.`}
         isLoading={deletingBusy}
         onConfirm={() => void confirmDelete()}

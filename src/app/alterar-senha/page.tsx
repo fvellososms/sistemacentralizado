@@ -15,7 +15,7 @@ const inputClass =
 /** Shown after login with a temporary password (or after an admin reset); the proxy keeps the user here. */
 export default function AlterarSenhaPage() {
   const router = useRouter();
-  const { profile, setProfile } = useApp();
+  const { profile, setProfile, refreshProjects } = useApp();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -38,6 +38,7 @@ export default function AlterarSenhaPage() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Não foi possível alterar a senha.");
       if (data.profile) setProfile(data.profile);
+      await refreshProjects();
       router.replace("/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível alterar a senha.");

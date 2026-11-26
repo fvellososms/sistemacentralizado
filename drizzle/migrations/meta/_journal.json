@@ -99,6 +99,41 @@
       "when": 1794784678707,
       "tag": "0013_usuarios_equipe",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795183095667,
+      "tag": "0014_tarefas_recorrencia",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1795185317227,
+      "tag": "0015_auditoria_ip",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795709557431,
+      "tag": "0016_tarefas_origem",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795709560643,
+      "tag": "0017_empresa_lmsg",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795710367239,
+      "tag": "0018_foto_varias_ncs",
+      "breakpoints": true
     }
   ]
 }

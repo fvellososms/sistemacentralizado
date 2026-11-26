@@ -17,6 +17,8 @@ export interface NaoConformidadeRepository {
   create(data: NaoConformidadeInput & { criadoPor?: string | null }): Promise<NaoConformidadeRow>;
   update(id: number, values: NcUpdate): Promise<NaoConformidadeRow | null>;
   markResolved(id: number): Promise<NaoConformidadeRow | null>;
+  /** Removes the NC; its action plan and history go with it (cascade). */
+  delete(id: number): Promise<boolean>;
   listAcoes(ncIds: number[]): Promise<NcAcaoRow[]>;
   /** Replaces the pending actions of the plan; concluded actions are never touched. */
   savePendingAcoes(ncId: number, acoes: NcAcaoInput[]): Promise<void>;
@@ -81,6 +83,11 @@ export class DrizzleNaoConformidadeRepository implements NaoConformidadeReposito
       .where(eq(naoConformidades.id, id))
       .returning();
     return row ?? null;
+  }
+
+  async delete(id: number): Promise<boolean> {
+    const rows = await db.delete(naoConformidades).where(eq(naoConformidades.id, id)).returning({ id: naoConformidades.id });
+    return rows.length > 0;
   }
 
   /** Legacy direct closing (PATCH { status: "resolvida" }). */

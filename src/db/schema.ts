@@ -112,7 +112,7 @@ export const rdoPhotos = pgTable("rdo_photos", {
   id: serial("id").primaryKey(),
   rdoId: integer("rdo_id").notNull().references(() => rdos.id, { onDelete: "cascade" }),
   activityName: varchar("activity_name", { length: 255 }).notNull(),
-  nonConformityText: varchar("non_conformity_text", { length: 255 }),
+  nonConformityText: text("non_conformity_text"), // uma não conformidade por linha
   goodPracticeText: varchar("good_practice_text", { length: 255 }),
   caption: text("caption"),
   photoUrl: text("photo_url").notNull(),
@@ -409,6 +409,7 @@ export const auditLogs = pgTable("audit_logs", {
   entity: varchar("entity", { length: 40 }).notNull(),
   entityId: varchar("entity_id", { length: 40 }),
   details: text("details"),
+  ip: varchar("ip", { length: 64 }), // endereço de origem (logins)
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (t) => [index("audit_logs_created_idx").on(t.createdAt)]);
 
@@ -464,6 +465,10 @@ export const workspaceTasks = pgTable("workspace_tasks", {
   stage: varchar("stage", { length: 20 }).notNull().default("todo"), // todo, doing, done
   dueDate: varchar("due_date", { length: 20 }), // YYYY-MM-DD
   notes: text("notes"),
+  recurrenceFrequency: varchar("recurrence_frequency", { length: 10 }), // weekly, monthly (null = não repete)
+  recurrenceInterval: integer("recurrence_interval"),
+  recurrenceMonthDay: integer("recurrence_month_day"),
+  originKey: varchar("origin_key", { length: 40 }).unique(), // registro que gerou a tarefa: apr:1, insp:2, nc:3
   stageChangedAt: timestamp("stage_changed_at").defaultNow().notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),

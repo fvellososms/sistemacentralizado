@@ -107,6 +107,7 @@ export async function authenticateWithRateLimit(input: AuthenticateUserInput, ad
   try {
     const profile = await authenticateUser(input);
     await attempt.release();
+    await recordAudit({ actorId: profile.id, actorName: profile.name, action: "login_success", entity: "user", entityId: profile.id, ip: address });
     return profile;
   } catch (error) {
     const passwordRejected = error instanceof AppError && [401, 403, 423].includes(error.statusCode);

@@ -435,6 +435,7 @@ export interface PdfPhoto {
   src: string;
   caption: string;
   meta?: string;
+  notes?: string[]; // highlighted lines under the photo (non-conformities)
 }
 
 export function PhotoGrid({ photos }: { photos: PdfPhoto[] }) {
@@ -449,6 +450,11 @@ export function PhotoGrid({ photos }: { photos: PdfPhoto[] }) {
               Foto {i + 1} · {p.caption}
             </Text>
             {p.meta ? <Text style={{ fontSize: 7, color: COLORS.muted, marginTop: 1 }}>{p.meta}</Text> : null}
+            {p.notes?.map((note, n) => (
+              <Text key={n} style={{ fontSize: 7, color: COLORS.ink, marginTop: 2 }}>
+                {note}
+              </Text>
+            ))}
           </View>
         </View>
       ))}

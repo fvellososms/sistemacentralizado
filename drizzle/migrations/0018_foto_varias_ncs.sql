@@ -1,0 +1,1 @@
+ALTER TABLE "rdo_photos" ALTER COLUMN "non_conformity_text" SET DATA TYPE text;

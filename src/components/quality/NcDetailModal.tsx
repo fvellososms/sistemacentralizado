@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Camera, CheckCircle2, ChevronDown, Clock3, Plus, Send, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui";
+import { ConfirmModal } from "@/components/ConfirmModal";
 import { useApp } from "@/context/AppContext";
 import { PdfDownloadButton } from "@/components/documents/PdfDownloadButton";
 import {
@@ -110,6 +111,8 @@ export function NcDetailModal({
   const [busy, setBusy] = useState<string | null>(null);
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
   const [editandoPlano, setEditandoPlano] = useState(false);
+  const [confirmandoExclusao, setConfirmandoExclusao] = useState(false);
+  const [excluindo, setExcluindo] = useState(false);
   const hoje = hojeIso();
 
   const carregar = useCallback(async () => {
@@ -162,6 +165,23 @@ export function NcDetailModal({
       return false;
     } finally {
       setBusy(null);
+    }
+  };
+
+  const excluir = async () => {
+    setExcluindo(true);
+    setAviso(null);
+    try {
+      const res = await fetch(`/api/qualidade/nao-conformidades/${ncId}`, { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Não foi possível excluir a OM.");
+      onChanged();
+      onClose();
+    } catch (e) {
+      setAviso({ ok: false, texto: e instanceof Error ? e.message : "Não foi possível excluir a OM." });
+    } finally {
+      setExcluindo(false);
+      setConfirmandoExclusao(false);
     }
   };
 
@@ -337,6 +357,12 @@ export function NcDetailModal({
             />
           ) : <span />}
           <div className="flex items-center gap-2">
+            {nc && isAdmin && (
+              <Button variant="ghost" size="sm" className="text-red-600 hover:bg-red-50" onClick={() => setConfirmandoExclusao(true)}>
+                <Trash2 className="w-3.5 h-3.5" />
+                Excluir OM
+              </Button>
+            )}
             {nc && nc.status === "em_tratamento" && (
               <Button
                 size="sm"
@@ -353,6 +379,14 @@ export function NcDetailModal({
           </div>
         </div>
       </div>
+      <ConfirmModal
+        isOpen={confirmandoExclusao}
+        title="Excluir oportunidade de melhoria"
+        description={`Excluir OM-${String(ncId).padStart(4, "0")} “${nc?.titulo ?? ""}”? O plano de ação, as evidências e o histórico serão apagados e não há como desfazer.`}
+        isLoading={excluindo}
+        onConfirm={() => void excluir()}
+        onCancel={() => setConfirmandoExclusao(false)}
+      />
     </div>
   );
 }

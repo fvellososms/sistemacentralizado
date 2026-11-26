@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { deleteTask, updateTask } from "@/modules/workspace/server";
+import { getSessionUser } from "@/modules/users/server";
 import { AppError } from "@/shared/errors/AppError";
 import { parseIdParam } from "@/shared/http/route-params";
 
@@ -9,7 +10,7 @@ const parseId = ({ params }: Params) => parseIdParam(params);
 
 export async function PATCH(request: Request, context: Params) {
   try {
-    const task = await updateTask(await parseId(context), await request.json());
+    const task = await updateTask(await parseId(context), await request.json(), undefined, await getSessionUser());
     return NextResponse.json({ task });
   } catch (error) {
     if (error instanceof AppError) return NextResponse.json({ error: error.message }, { status: error.statusCode });

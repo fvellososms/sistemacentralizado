@@ -26,7 +26,7 @@ export const STATIC_PROJECTS: Project[] = [
   {
     id: 9903,
     name: "LMSG Galpão 29",
-    clientCompanyName: "LSMG",
+    clientCompanyName: "LMSG",
     code: "LMSG-29",
     companyName: "Construtora",
     address: "Endereço Galpão",

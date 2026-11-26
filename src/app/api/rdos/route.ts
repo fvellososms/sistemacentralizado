@@ -26,7 +26,8 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     // The author is whoever is logged in, never a name sent by the form.
-    const newRdo = await createRdo({ ...body, authorName: (await requireSession()).name });
+    const session = await requireSession();
+    const newRdo = await createRdo({ ...body, authorName: session.name }, undefined, session);
     return NextResponse.json(
       { rdo: newRdo, message: "RDO registrado com sucesso!" },
       { status: 201 }

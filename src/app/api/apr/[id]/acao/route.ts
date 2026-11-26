@@ -1,6 +1,8 @@
 import { aprovarApr, carregarApr, reprovarApr, submeterApr } from "@/lib/apr/repo";
 import { getUsuarioAtual } from "@/db/session";
 import { publicErrorMessage } from "@/shared/http/route-error";
+import { requireSession } from "@/modules/users/server";
+import { registerAprTask } from "@/modules/workspace/server";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +22,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
           return Response.json({ error: "Somente o autor pode enviar esta APR para aprovação." }, { status: 403 });
         }
         await submeterApr(aprId);
+        await registerAprTask({ id: aprId, codigo: a.codigo, obraCodigo: a.obraCodigo, obraNome: a.obraNome }, await requireSession());
         break;
       case "aprovar":
         if (usuario.perfil !== "aprovador") return Response.json({ error: "Somente o perfil Aprovador pode aprovar uma APR." }, { status: 403 });

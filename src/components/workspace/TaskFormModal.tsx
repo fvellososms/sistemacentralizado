@@ -1,18 +1,21 @@
 "use client";
 
 import React, { useState } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Repeat } from "lucide-react";
 import { Button } from "@/components/ui";
 import {
   ACTIVITY_CATEGORIES,
   DEFAULT_TASK_CATEGORY,
   NOTES_MAX_LENGTH,
+  RECURRENCE_FREQUENCIES,
+  RECURRENCE_MAX_INTERVAL,
   TASK_STAGES,
   TASK_STAGE_ORDER,
   TEXT_MAX_LENGTH,
   validateTask,
   type Task,
   type TaskErrors,
+  type RecurrenceFrequency,
   type TaskInput,
   type TaskStage,
 } from "@/modules/workspace";
@@ -45,6 +48,7 @@ export function TaskFormModal({
     dueDate: task?.dueDate ?? "",
     stage: task?.stage ?? "todo",
     notes: task?.notes ?? "",
+    recurrence: task?.recurrence ?? null,
   }));
   const [errors, setErrors] = useState<TaskErrors>({});
   const [saving, setSaving] = useState(false);
@@ -53,6 +57,18 @@ export function TaskFormModal({
   const set = <K extends keyof TaskInput>(k: K, v: TaskInput[K]) => {
     setForm((f) => ({ ...f, [k]: v }));
     setErrors((e) => ({ ...e, [k]: undefined }));
+  };
+
+  const recurrence = form.recurrence ?? null;
+  const setRecurrence = (patch: Partial<NonNullable<TaskInput["recurrence"]>> | null) => {
+    if (!patch) return set("recurrence", null);
+    const base = recurrence ?? { frequency: "weekly" as RecurrenceFrequency, interval: 1 };
+    const next = { ...base, ...patch };
+    // monthly rules default to the day of the deadline
+    if (next.frequency === "monthly" && !next.monthDay) {
+      next.monthDay = form.dueDate ? Number(form.dueDate.slice(8, 10)) : 1;
+    }
+    set("recurrence", next);
   };
 
   const save = async () => {
@@ -168,6 +184,70 @@ export function TaskFormModal({
             className={field("dueDate")}
           />
           {error("dueDate")}
+        </div>
+        <div className="sm:col-span-2">
+          <label className="flex items-center gap-2 text-[13px] font-semibold text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={!!recurrence}
+              onChange={(e) => setRecurrence(e.target.checked ? {} : null)}
+              className="w-4 h-4 rounded border-slate-300"
+            />
+            <Repeat className="w-3.5 h-3.5" />
+            Repetir tarefa
+          </label>
+          {recurrence && (
+            <div className="mt-2 p-3 rounded-xl border border-slate-200 bg-slate-50/60 space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="tarefa-rec-freq" className={labelClass}>Frequência</label>
+                  <select
+                    id="tarefa-rec-freq"
+                    value={recurrence.frequency}
+                    onChange={(e) => setRecurrence({ frequency: e.target.value as RecurrenceFrequency, monthDay: null })}
+                    className={field("recurrence")}
+                  >
+                    {Object.entries(RECURRENCE_FREQUENCIES).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="tarefa-rec-int" className={labelClass}>
+                    A cada ({recurrence.frequency === "weekly" ? "semanas" : "meses"})
+                  </label>
+                  <input
+                    id="tarefa-rec-int"
+                    type="number"
+                    min={1}
+                    max={RECURRENCE_MAX_INTERVAL}
+                    value={recurrence.interval}
+                    onChange={(e) => setRecurrence({ interval: Number(e.target.value) })}
+                    className={field("recurrence")}
+                  />
+                </div>
+                {recurrence.frequency === "monthly" && (
+                  <div className="col-span-2">
+                    <label htmlFor="tarefa-rec-dia" className={labelClass}>Dia do mês</label>
+                    <input
+                      id="tarefa-rec-dia"
+                      type="number"
+                      min={1}
+                      max={31}
+                      value={recurrence.monthDay ?? ""}
+                      onChange={(e) => setRecurrence({ monthDay: Number(e.target.value) })}
+                      className={field("recurrence")}
+                    />
+                  </div>
+                )}
+              </div>
+              <p className="text-[11.5px] text-slate-500">
+                {recurrence.frequency === "weekly"
+                  ? "A próxima tarefa cai no mesmo dia da semana do prazo. "
+                  : "Em meses mais curtos, usa o último dia do mês. "}
+                Ao marcar esta tarefa como Feito!, a próxima é criada em A fazer. O prazo é obrigatório.
+              </p>
+            </div>
+          )}
+          {error("recurrence")}
         </div>
         <div className="sm:col-span-2">
           <span className={labelClass} id="tarefa-etapa-label">Etapa *</span>

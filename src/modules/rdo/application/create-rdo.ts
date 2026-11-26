@@ -1,4 +1,5 @@
 import { AppError } from "@/shared/errors/AppError";
+import { registerRdoTask } from "@/modules/workspace/server";
 import { calculateTotalHh, calculateTotalWorkers } from "../domain/calculations";
 import { computeDayOfWeek, resolveDayConditions, validateRdoCreation } from "../domain/rules";
 import type { CreateRdoInput } from "../domain/types";
@@ -6,7 +7,8 @@ import { RdoRepository, defaultRdoRepository } from "../infrastructure/rdo-repos
 
 export async function createRdo(
   input: CreateRdoInput,
-  repo: RdoRepository = defaultRdoRepository
+  repo: RdoRepository = defaultRdoRepository,
+  actor?: { id: number; name: string } | null
 ) {
   const validation = validateRdoCreation(input);
   if (!validation.isValid) {
@@ -47,6 +49,8 @@ export async function createRdo(
     contractorTeamCount: contractorCount,
     ownTeamCount: ownCount,
   });
+
+  if (actor) await registerRdoTask({ id: created.id, projectId: input.projectId, rdoNumber: nextRdoNumber, date: input.date }, actor);
 
   return created;
 }

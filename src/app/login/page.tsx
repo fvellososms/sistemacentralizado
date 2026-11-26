@@ -13,7 +13,7 @@ import { DEFAULT_PROFILE, mergeUserProfile, parseStoredUserSession } from "@/mod
 
 export default function LoginPage() {
   const router = useRouter();
-  const { setProfile } = useApp();
+  const { setProfile, refreshProjects } = useApp();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -61,6 +61,9 @@ export default function LoginPage() {
       } else if (data.profile) {
         setProfile(data.profile);
       }
+
+      // The list loaded before the login was refused (no session): load the real projects now.
+      await refreshProjects();
 
       // Only internal paths are accepted as "next" (no open redirect).
       const target = safeNextPath(new URLSearchParams(window.location.search).get("next"));

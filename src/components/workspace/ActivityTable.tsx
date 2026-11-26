@@ -68,9 +68,11 @@ export function ActivityTable({
                 {filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((r) => (
                   <tr key={r.id} className="hover:bg-slate-50/50 transition align-top">
                     <td className="py-3.5 px-6 min-w-[200px]">
-                      <div className="font-medium text-slate-900">{r.eventCode || r.category}</div>
+                      <div className="font-medium text-slate-900">{r.taskTitle || r.eventCode || r.category}
+                        {r.taskId && <span className="ml-2 px-1.5 py-0.5 rounded-md bg-indigo-50 border border-indigo-100 text-[10px] font-semibold text-indigo-700 align-middle">Tarefa</span>}
+                      </div>
                       <div className="text-[12px] text-slate-500">
-                        {r.company}
+                        {r.taskId ? `${r.category} · ` : ""}{r.company}
                         {r.projectName ? ` · ${r.projectName}` : ""}
                       </div>
                       {r.objective && <div className="text-[12px] text-slate-600 mt-0.5">{r.objective}</div>}

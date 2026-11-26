@@ -2,6 +2,7 @@ import { AppError } from "@/shared/errors/AppError";
 import { withDatabase } from "@/shared/errors/with-database";
 import { parseImageDataUrl } from "@/modules/quality/domain/non-conformities";
 import { getProjects } from "@/modules/projects/server";
+import { registerInspectionTask } from "@/modules/workspace/server";
 import type { SessionUser } from "@/modules/users/server";
 import {
   CHECKLIST_CSV_MAX_BYTES,
@@ -54,7 +55,7 @@ export async function criarInspecao(body: Partial<InspecaoInput>, sessao: Sessio
   const obra = (await getProjects()).find((p) => p.id === input.projectId);
   if (!obra) throw AppError.badRequest("Obra não encontrada.");
   const { respostas, ...campos } = input;
-  return withDatabase(() =>
+  const inspecao = await withDatabase(() =>
     repo.criarInspecao(
       {
         ...campos,
@@ -70,6 +71,11 @@ export async function criarInspecao(body: Partial<InspecaoInput>, sessao: Sessio
       respostas.map((r) => ({ pergunta: r.pergunta, icone: isIconeValido(r.icone) ? r.icone : null, resposta: r.resposta, comentario: r.comentario.trim() }))
     )
   );
+  await registerInspectionTask(
+    { id: inspecao.id, projectId: obra.id, modeloNome: campos.modeloNome.trim(), dataInspecao: campos.dataInspecao },
+    sessao
+  );
+  return inspecao;
 }
 
 export async function obterInspecao(id: number) {

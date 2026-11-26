@@ -22,6 +22,7 @@ import {
   parseDraft,
   isDayStopped,
 } from "@/modules/rdo";
+import { PhotoNcSelect } from "./PhotoNcSelect";
 
 interface RdoModalProps {
   isOpen: boolean;
@@ -1256,7 +1257,7 @@ export function RdoModal({
                           </button>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-start">
                           <select
                             value={p.activityName}
                             onChange={(e) => {
@@ -1274,22 +1275,12 @@ export function RdoModal({
                             ))}
                           </select>
                           
-                          <select
-                            value={p.nonConformityText || ""}
-                            onChange={(e) => {
-                              const updated = [...photos];
-                              updated[idx].nonConformityText = e.target.value;
-                              setPhotos(updated);
-                            }}
+                          <PhotoNcSelect
+                            value={p.nonConformityText}
+                            options={nonConformities.map((nc, ncIdx) => nc.description || `NC #${ncIdx + 1}`)}
+                            onChange={(value) => setPhotos(photos.map((photo, i) => (i === idx ? { ...photo, nonConformityText: value } : photo)))}
                             className={inputClass}
-                          >
-                            <option value="">Sem Não Conformidade</option>
-                            {nonConformities.map((nc, ncIdx) => (
-                              <option key={ncIdx} value={nc.description || `NC #${ncIdx + 1}`}>
-                                NC: {nc.description || `NC #${ncIdx + 1}`}
-                              </option>
-                            ))}
-                          </select>
+                          />
                         </div>
 
                         <input

@@ -19,6 +19,7 @@ export class DrizzleAuditRepository implements AuditRepository {
       entity: entry.entity,
       entityId: entry.entityId == null ? null : String(entry.entityId),
       details: entry.details ?? null,
+      ip: entry.ip ?? null,
     });
   }
 

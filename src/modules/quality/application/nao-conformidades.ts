@@ -3,6 +3,7 @@ import { withDatabase } from "@/shared/errors/with-database";
 import { defaultMailer, type Mailer, type SendResult } from "@/shared/email/mailer";
 import { recordAudit } from "@/modules/audit/server";
 import { todayInSaoPaulo } from "@/modules/workspace/domain/activities";
+import { completeRecordTask, registerNcTask, removeRecordTask, rescheduleRecordTask } from "@/modules/workspace/application/record-tasks";
 import { MAIN_ADMIN_EMAIL, type SessionUser } from "@/modules/users/application/session";
 import { validateNaoConformidade, type NaoConformidadeInput } from "../domain/non-conformities";
 import { buildNcNotificationEmail, numeroNc } from "../domain/nc-notification";
@@ -75,6 +76,15 @@ export async function createNaoConformidade(
   }
   const naoConformidade = await repo.create({ ...(input as NaoConformidadeInput), criadoPor: actor?.name ?? null });
   await repo.addEvento(naoConformidade.id, "criada", `Responsável pelo tratamento: ${naoConformidade.responsavelNome}.`, actor?.name ?? null);
+  await registerNcTask({
+    id: naoConformidade.id,
+    numero: numeroNc(naoConformidade.id),
+    titulo: naoConformidade.titulo,
+    projectId: naoConformidade.projectId,
+    projectName: naoConformidade.projectName,
+    responsavelEmail: naoConformidade.responsavelEmail,
+    prazo: naoConformidade.prazo,
+  });
   const email = await mailer.send(
     buildNcNotificationEmail({ ...(input as NaoConformidadeInput), id: naoConformidade.id }, process.env.SMTP_SENDER_NAME)
   );
@@ -93,6 +103,7 @@ export async function resolveNaoConformidade(
   const updated = await repo.markResolved(id);
   if (!updated) throw AppError.internal("Não foi possível atualizar a oportunidade de melhoria.");
   await repo.addEvento(id, "encerrada", "Encerramento direto, sem verificação registrada.", actor?.name ?? null);
+  await completeRecordTask(`nc:${id}`);
   return updated;
 }
 
@@ -194,6 +205,7 @@ export async function executeNcAction(
           resolvidaEm: eficaz ? now : null,
         });
         await repo.addEvento(id, eficaz ? "encerrada" : "reaberta", body.observacao!.trim(), autor);
+        if (eficaz) await completeRecordTask(`nc:${id}`);
         await recordAudit({ actorId: actor.id, actorName: autor, action: "nc_verified", entity: "nc", entityId: id, details: `${numero} · ${eficaz ? "eficaz" : "ineficaz"}` });
         break;
       }
@@ -208,6 +220,7 @@ export async function executeNcAction(
         });
         const detalhe = `${nc.prazo.split("-").reverse().join("/")} para ${body.novoPrazo!.split("-").reverse().join("/")}. ${body.justificativa!.trim()}`;
         await repo.addEvento(id, "prazo_prorrogado", detalhe, autor);
+        await rescheduleRecordTask(`nc:${id}`, body.novoPrazo!);
         await recordAudit({ actorId: actor.id, actorName: autor, action: "nc_deadline_extended", entity: "nc", entityId: id, details: `${numero} · ${detalhe}` });
         break;
       }
@@ -216,12 +229,34 @@ export async function executeNcAction(
         if (erro) throw invalid(erro);
         await repo.update(id, { status: "cancelada", canceladaMotivo: body.motivo!.trim() });
         await repo.addEvento(id, "cancelada", body.motivo!.trim(), autor);
+        await removeRecordTask(`nc:${id}`);
         await recordAudit({ actorId: actor.id, actorName: autor, action: "nc_canceled", entity: "nc", entityId: id, details: `${numero} · ${body.motivo!.trim()}` });
         break;
       }
     }
 
     return { naoConformidade: await getNaoConformidadeDetail(id, repo), email };
+  });
+}
+
+/** Permanently removes an NC (admin only, checked by the route). The audit log keeps what was removed. */
+export async function deleteNaoConformidade(
+  id: number,
+  actor: SessionUser,
+  repo: NaoConformidadeRepository = defaultNaoConformidadeRepository
+): Promise<void> {
+  await withDatabase(async () => {
+    const nc = await repo.findById(id);
+    if (!nc || !(await repo.delete(id))) throw AppError.notFound("Oportunidade de melhoria não encontrada.");
+    await removeRecordTask(`nc:${id}`);
+    await recordAudit({
+      actorId: actor.id,
+      actorName: actor.name,
+      action: "nc_deleted",
+      entity: "nc",
+      entityId: id,
+      details: `${numeroNc(id)} · ${nc.titulo}${nc.projectName ? ` · ${nc.projectName}` : ""}`,
+    });
   });
 }
 

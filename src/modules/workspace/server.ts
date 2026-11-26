@@ -7,3 +7,4 @@ export * from "./domain/reminders";
 export * from "./application/activities";
 export * from "./application/tasks";
 export * from "./application/reminders";
+export * from "./application/record-tasks";

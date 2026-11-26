@@ -11,6 +11,7 @@ import {
   AlertOctagon,
   Camera,
 } from "lucide-react";
+import { splitPhotoNcs } from "@/modules/rdo";
 
 export interface PhotoData {
   id?: number;
@@ -131,14 +132,12 @@ export function PhotoCard({ photo, onDelete, canDelete = true }: PhotoCardProps)
                   </span>
                 </span>
               )}
-              {photo.nonConformityText && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-amber-50 text-amber-700 border border-amber-100">
+              {splitPhotoNcs(photo.nonConformityText).map((nc) => (
+                <span key={nc} title={nc} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-amber-50 text-amber-700 border border-amber-100">
                   <AlertOctagon className="w-2.5 h-2.5" />
-                  <span className="truncate max-w-[140px]">
-                    {photo.nonConformityText}
-                  </span>
+                  <span className="truncate max-w-[140px]">{nc}</span>
                 </span>
-              )}
+              ))}
             </div>
           )}
 

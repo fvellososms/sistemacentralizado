@@ -33,6 +33,12 @@ export const VISIT_TYPES = {
 
 export const ACTIVITY_CATEGORIES = [
   "Visita técnica",
+  "PGR",
+  "PCMSO",
+  "RDO",
+  "APR",
+  "Inspeção / checklist",
+  "Oportunidade de melhoria",
   "Programas gerados",
   "Revisões",
   "Envios",
@@ -96,6 +102,9 @@ export interface Activity {
   visitType: VisitType | null;
   objective: string | null;
   photoCount: number;
+  /** Set on rows that mirror a task from the task board (read from `workspace_tasks`, never stored here). */
+  taskId?: number | null;
+  taskTitle?: string | null;
 }
 
 /** Normalized activity, ready to be persisted. */

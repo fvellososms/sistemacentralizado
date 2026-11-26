@@ -1,5 +1,6 @@
 import React from "react";
 import { Text } from "@react-pdf/renderer";
+import { splitPhotoNcs } from "@/modules/rdo/domain/photo-ncs";
 import {
   RDO_ACTIVITY_STATUS_LABELS,
   RDO_NC_SEVERITY_LABELS,
@@ -170,6 +171,7 @@ function RdoDocument({ rdo, fallbackProject }: { rdo: RdoPayload; fallbackProjec
               src: p.photoUrl,
               caption: p.caption || p.activityName || "Registro da obra",
               meta: [p.activityName, p.locationText, p.timestamp].filter(Boolean).join(" · "),
+              notes: splitPhotoNcs(p.nonConformityText).map((nc) => `Não conformidade: ${nc}`),
             }))}
           />
         </Section>

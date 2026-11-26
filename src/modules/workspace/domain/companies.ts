@@ -9,11 +9,15 @@ export const WORKSPACE_CLIENT_COMPANIES: readonly string[] = [
   "Grupo CTV",
   "Tetris",
   "SUM Engenharia",
-  "LSMG",
+  "LMSG",
   "Origem ATTO",
   "ENGEPAR",
   "ECO Solution",
 ];
+
+/** Comparison key for names: ignores case, accents and extra spaces. */
+export const nameKey = (name: string) =>
+  name.trim().replace(/\s+/g, " ").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
 
 /**
  * Merges name lists into one alphabetical list without blanks or duplicates.
@@ -24,7 +28,7 @@ export function mergeNames(...lists: readonly (readonly string[])[]): string[] {
   for (const name of lists.flat()) {
     const clean = name.trim().replace(/\s+/g, " ");
     if (!clean) continue;
-    const key = clean.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("pt-BR");
+    const key = nameKey(clean);
     if (!byKey.has(key)) byKey.set(key, clean);
   }
   return [...byKey.values()].sort((a, b) => a.localeCompare(b, "pt-BR"));

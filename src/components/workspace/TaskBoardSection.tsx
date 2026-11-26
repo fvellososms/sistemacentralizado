@@ -1,18 +1,23 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, Clock3, Pencil, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, Clock3, Pencil, Plus, Repeat, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import {
+  ARCHIVE_AFTER_DAYS,
   STALLED_TASK_DAYS,
   TASK_STAGES,
   TASK_STAGE_ORDER,
   deadlineState,
+  describeRecurrence,
   distinctValues,
+  isArchived,
   kanbanLanes,
   mergeNames,
   stalledTasks,
+  statsPeriods,
+  tasksInPeriod,
   summarizeTaskBoard,
   taskStats,
   todayInSaoPaulo,
@@ -201,7 +206,9 @@ function KanbanBoard({
   const [company, setCompany] = useState("");
   const [dragging, setDragging] = useState<Task | null>(null);
   const [over, setOver] = useState("");
-  const lanes = kanbanLanes(tasks, company || undefined);
+  const [showArchived, setShowArchived] = useState(false);
+  const archivedCount = tasks.filter((t) => (!company || t.company === company) && isArchived(t, today)).length;
+  const lanes = kanbanLanes(showArchived ? tasks : tasks.filter((t) => !isArchived(t, today)), company || undefined);
 
   const drop = (collaborator: string, stage: TaskStage) => {
     setOver("");
@@ -219,6 +226,17 @@ function KanbanBoard({
             <option value="">Todas as empresas</option>
             {companies.map((n) => <option key={n}>{n}</option>)}
           </select>
+          {archivedCount > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-pressed={showArchived}
+              title={`Concluídas há ${ARCHIVE_AFTER_DAYS} dias ou mais após o prazo. Continuam nas estatísticas.`}
+              onClick={() => setShowArchived((v) => !v)}
+            >
+              {showArchived ? "Ocultar arquivadas" : `Ver arquivadas (${formatNumber(archivedCount)})`}
+            </Button>
+          )}
           <Button variant="secondary" size="sm" onClick={() => onAdd(company)}>
             <Plus className="w-3.5 h-3.5" />
             Nova tarefa
@@ -233,7 +251,7 @@ function KanbanBoard({
       ) : lanes.length === 0 ? (
         <EmptyPanel
           title="Nenhuma tarefa no quadro."
-          description={company ? "Esta empresa não tem tarefas no quadro." : "Use “Nova tarefa” para começar."}
+          description={archivedCount ? "Só há tarefas arquivadas. Use “Ver arquivadas”." : company ? "Esta empresa não tem tarefas no quadro." : "Use “Nova tarefa” para começar."}
         />
       ) : (
         <div className="overflow-x-auto">
@@ -286,7 +304,15 @@ function KanbanBoard({
                             <strong className="text-[12.5px] font-semibold text-slate-900 leading-snug">{t.title}</strong>
                             {t.dueDate && <DeadlineChip task={t} today={today} />}
                           </div>
-                          <div className="text-[11px] text-slate-500 mt-0.5">{t.company} · {t.category}</div>
+                          <div className="text-[11px] text-slate-500 mt-0.5">
+                            {t.company} · {t.category}
+                            {t.recurrence && (
+                              <span title={describeRecurrence(t.recurrence)} className="inline-flex items-center gap-0.5 ml-1.5 text-indigo-600 font-medium">
+                                <Repeat className="w-2.5 h-2.5" />
+                                {describeRecurrence(t.recurrence)}
+                              </span>
+                            )}
+                          </div>
                           {t.notes && <p className="text-[11.5px] text-slate-600 mt-1 line-clamp-2">{t.notes}</p>}
                           <div className="flex items-center justify-between mt-2 -mx-1">
                             <CardButton
@@ -370,14 +396,26 @@ function DeadlineChip({ task, today }: { task: Task; today: string }) {
 
 function TaskStatsPanel({ tasks, today }: { tasks: Task[]; today: string }) {
   const [groupBy, setGroupBy] = useState<(typeof STAT_GROUPS)[number][0]>("collaborator");
-  const stats = taskStats(tasks, groupBy, today);
+  const [periodStart, setPeriodStart] = useState("current"); // "current", "all" or the window start date
+  const periods = statsPeriods(tasks, today);
+  const period = periodStart === "all" ? null : periods.find((p) => p.start === periodStart) ?? periods[0];
+  const stats = taskStats(period ? tasksInPeriod(tasks, period, today) : tasks, groupBy, today);
+  const day = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 
   return (
     <Panel
       className="lg:col-span-2"
       title="Visão das tarefas"
-      description="Distribuição por etapa e prazos vencidos"
+      description={period ? `De ${day(period.start)} a ${day(period.end)}, incluindo arquivadas` : "Todo o período, incluindo arquivadas"}
       action={
+        <div className="flex flex-wrap items-center gap-2">
+        <select aria-label="Período das estatísticas" value={periodStart} onChange={(e) => setPeriodStart(e.target.value)} className={selectClass}>
+          <option value="current">Período atual</option>
+          {periods.slice(1).map((p) => (
+            <option key={p.start} value={p.start}>{day(p.start)} a {day(p.end)}</option>
+          ))}
+          <option value="all">Todo o período</option>
+        </select>
         <div role="group" aria-label="Agrupar tarefas por" className="inline-flex p-1 rounded-xl bg-slate-100">
           {STAT_GROUPS.map(([key, label]) => (
             <button
@@ -393,10 +431,11 @@ function TaskStatsPanel({ tasks, today }: { tasks: Task[]; today: string }) {
             </button>
           ))}
         </div>
+        </div>
       }
     >
       {stats.length === 0 ? (
-        <EmptyPanel title="Nenhuma tarefa cadastrada." description="As estatísticas aparecem quando houver tarefas no quadro." />
+        <EmptyPanel title="Nenhuma tarefa neste período." description="Escolha outro período ou cadastre tarefas no quadro." />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-[13px]">
