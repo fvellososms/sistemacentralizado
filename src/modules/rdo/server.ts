@@ -6,3 +6,4 @@ export * from "./application/delete-photo";
 export * from "./infrastructure/rdo-repository";
 
 
+export * from "./domain/labels-audit";

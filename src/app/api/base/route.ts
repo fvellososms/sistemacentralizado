@@ -1,3 +1,4 @@
+import { recordUserAction } from "@/modules/audit/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { atividadeRisco, atividadeTermos, atividades, buscaLog, medidasControle, riscoControle, riscoNr, riscos } from "@/db/schema";
@@ -53,6 +54,8 @@ export async function POST(req: Request) {
   try {
     await exigirAdmin();
     const body = (await req.json()) as { tipo: string; item: unknown };
+    const audit = () =>
+      recordUserAction({ action: "base_updated", entity: "base", details: [body.tipo, (body.item as { nome?: string; termo?: string })?.nome ?? (body.item as { termo?: string })?.termo].filter(Boolean).join(": ") });
     if (body.tipo === "atividade") {
       const it = body.item as AtividadeIn;
       if (!it.nome?.trim()) return Response.json({ error: "Informe o nome da atividade." }, { status: 422 });
@@ -68,6 +71,7 @@ export async function POST(req: Request) {
         if (it.riscos.length) await tx.insert(atividadeRisco).values(it.riscos.map((r) => ({ atividadeId: id!, riscoId: r.riscoId, probabilidade: r.probabilidade, severidade: r.severidade })));
         return id;
       });
+      await audit();
       return Response.json({ id });
     }
     if (body.tipo === "risco") {
@@ -84,6 +88,7 @@ export async function POST(req: Request) {
         if (it.controles.length) await tx.insert(riscoControle).values(it.controles.map((c) => ({ riscoId: id!, controleId: c.controleId, obrigatorio: c.obrigatorio })));
         return id;
       });
+      await audit();
       return Response.json({ id });
     }
     if (body.tipo === "controle") {
@@ -92,9 +97,11 @@ export async function POST(req: Request) {
       const vals = { nome: it.nome.trim(), descricao: it.descricao?.trim() || null, tipoControle: it.tipoControle, ativo: it.ativo ?? true };
       if (it.id) {
         await db.update(medidasControle).set(vals).where(eq(medidasControle.id, it.id));
+        await audit();
         return Response.json({ id: it.id });
       }
       const [n] = await db.insert(medidasControle).values(vals).returning({ id: medidasControle.id });
+      await audit();
       return Response.json({ id: n.id });
     }
     if (body.tipo === "termo") {
@@ -102,6 +109,7 @@ export async function POST(req: Request) {
       if (!it.termo?.trim()) return Response.json({ error: "Informe o termo." }, { status: 422 });
       await db.insert(atividadeTermos).values({ atividadeId: it.atividadeId, termo: it.termo.trim() });
       if (it.buscaId) await db.update(buscaLog).set({ revisada: true }).where(eq(buscaLog.id, it.buscaId));
+      await audit();
       return Response.json({ ok: true });
     }
     if (body.tipo === "busca_revisada") {

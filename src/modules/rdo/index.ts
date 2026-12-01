@@ -7,3 +7,4 @@ export * from "./domain/top-nrs";
 export * from "./domain/draft";
 export * from "./domain/labels";
 export * from "./domain/photo-ncs";
+export * from "./domain/labels-audit";

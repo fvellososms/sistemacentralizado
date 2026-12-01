@@ -1,3 +1,4 @@
+import { recordUserAction } from "@/modules/audit/server";
 import { aprovarApr, carregarApr, reprovarApr, submeterApr } from "@/lib/apr/repo";
 import { getUsuarioAtual } from "@/db/session";
 import { publicErrorMessage } from "@/shared/http/route-error";
@@ -35,6 +36,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       default:
         return Response.json({ error: "Ação inválida." }, { status: 400 });
     }
+    const action = body.acao === "submeter" ? "apr_submitted" : body.acao === "aprovar" ? "apr_approved" : "apr_rejected";
+    await recordUserAction({ action, entity: "apr", entityId: aprId, details: `APR ${a.codigo ?? aprId}` });
     return Response.json({ ok: true });
   } catch (e) {
     console.error(e);

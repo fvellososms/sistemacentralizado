@@ -23,6 +23,7 @@ import {
   isDayStopped,
 } from "@/modules/rdo";
 import { PhotoNcSelect } from "./PhotoNcSelect";
+import { comprimirFoto } from "./quality/compress-photo";
 
 interface RdoModalProps {
   isOpen: boolean;
@@ -414,25 +415,26 @@ export function RdoModal({
   const removeOccurrence = (idx: number) => setOccurrences(occurrences.filter((_, i) => i !== idx));
 
 
+  /** Shrinks the picked photo before attaching it, so the draft and the upload stay small. */
+  const attachPhoto = async (file: File, location: string) => {
+    try {
+      const photoUrl = await comprimirFoto(file);
+      setPhotos((prev) => [...prev, {
+        activityName: activities[0]?.description || "Serviço Geral de Canteiro",
+        caption: file.name.replace(/\.[^/.]+$/, ""),
+        photoUrl,
+        timestamp: `${date} ${new Date().toLocaleTimeString("pt-BR")}`,
+        locationText: location,
+        showWatermark: true,
+      }]);
+    } catch {
+      alert("Não foi possível ler essa imagem. Use uma foto JPG ou PNG.");
+    }
+  };
+
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const defaultAct = activities[0]?.description || "Serviço Geral de Canteiro";
-        const nowStr = `${date} ${new Date().toLocaleTimeString("pt-BR")}`;
-        const loc = activeProject?.name || "Canteiro de Obras";
-        setPhotos([...photos, {
-          activityName: defaultAct,
-          caption: file.name.replace(/\.[^/.]+$/, ""),
-          photoUrl: reader.result as string,
-          timestamp: nowStr,
-          locationText: `${loc} · Foto de Campo`,
-          showWatermark: true,
-        }]);
-      };
-      reader.readAsDataURL(file);
-    }
+    if (file) void attachPhoto(file, `${activeProject?.name || "Canteiro de Obras"} · Foto de Campo`);
   };
 
   const handleSaveRdo = async () => {
@@ -495,7 +497,11 @@ export function RdoModal({
       onClose();
     } catch (err) {
       console.error(err);
-      alert(`${err instanceof Error ? err.message : "Erro ao salvar o RDO."} Tente novamente.`);
+      // Keep the draft up to date before warning, in case the page is closed next.
+      if (!editData) persistDraft(buildDraftData());
+      // fetch throws a TypeError when the server cannot be reached.
+      const reason = err instanceof TypeError ? "Sem conexão com o servidor." : err instanceof Error ? err.message : "Erro ao salvar o RDO.";
+      alert(`${reason} Tente novamente.`);
     } finally {
       setIsSubmitting(false);
     }
@@ -1190,22 +1196,7 @@ export function RdoModal({
                   e.currentTarget.classList.remove("bg-slate-100", "border-slate-400");
                   const file = e.dataTransfer.files?.[0];
                   if (file && file.type.startsWith("image/")) {
-                    const reader = new FileReader();
-                    reader.onload = () => {
-                      const defaultAct = activities[0]?.description || "Serviço Geral de Canteiro";
-                      const nowStr = `${date} ${new Date().toLocaleTimeString("pt-BR")}`;
-                      const loc = activeProject?.name || "Canteiro de Obras";
-                      setPhotos((prev) => [...prev, {
-                        activityName: defaultAct,
-                        caption: file.name.replace(/\.[^/.]+$/, ""),
-                        photoUrl: reader.result as string,
-                        timestamp: nowStr,
-                        locationText: loc,
-                        showWatermark: true,
-                        nonConformityText: ""
-                      }]);
-                    };
-                    reader.readAsDataURL(file);
+                    void attachPhoto(file, activeProject?.name || "Canteiro de Obras");
                   }
                 }}
               >

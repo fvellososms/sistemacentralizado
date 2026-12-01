@@ -1,3 +1,4 @@
+import { recordUserAction } from "@/modules/audit/server";
 import { NextResponse } from "next/server";
 import { criarInspecao, listarInspecoes } from "@/modules/checklists/server";
 import { requireSession } from "@/modules/users/server";
@@ -16,7 +17,10 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const inspecao = await criarInspecao(await request.json(), await requireSession());
+    const body = await request.json();
+    const inspecao = await criarInspecao(body, await requireSession());
+    // The device may resend the same inspection after a connection failure: keep one entry.
+    await recordUserAction({ action: "inspection_created", entity: "inspection", entityId: inspecao.id, details: `${body.modeloNome} (${String(body.dataInspecao).split("-").reverse().join("/")})` }, { collapseMinutes: 60 });
     return NextResponse.json({ inspecao: { id: inspecao.id } }, { status: 201 });
   } catch (error) {
     return errorResponse(error, "Falha ao salvar a inspeção.", "POST /api/qualidade/checklists/inspecoes");

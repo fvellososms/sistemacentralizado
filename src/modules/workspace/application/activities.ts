@@ -84,8 +84,9 @@ export async function updateActivity(id: number, body: ActivityBody, repo: Activ
 }
 
 export async function deleteActivity(id: number, repo: ActivityRepository = defaultActivityRepository) {
-  await findEditable(id, repo);
+  const existing = await findEditable(id, repo);
   if (!(await withDatabase(() => repo.delete(id)))) throw AppError.internal("Não foi possível excluir o registro.");
+  return existing;
 }
 
 export async function listVisitPhotos(id: number, repo: ActivityRepository = defaultActivityRepository) {

@@ -1,3 +1,4 @@
+import { recordUserAction } from "@/modules/audit/server";
 import { NextResponse } from "next/server";
 import { importarModelo, listarModelos } from "@/modules/checklists/server";
 import { requireAdmin } from "@/modules/users/server";
@@ -18,7 +19,10 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     await requireAdmin();
-    return NextResponse.json({ modelo: await importarModelo(await request.json()) }, { status: 201 });
+    const body = await request.json();
+    const modelo = await importarModelo(body);
+    await recordUserAction({ action: "checklist_imported", entity: "checklist", details: String(body.arquivo) });
+    return NextResponse.json({ modelo }, { status: 201 });
   } catch (error) {
     return errorResponse(error, "Falha ao importar o checklist.", "POST /api/admin/checklists");
   }

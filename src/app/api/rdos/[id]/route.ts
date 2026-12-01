@@ -1,5 +1,6 @@
+import { recordUserAction } from "@/modules/audit/server";
 import { NextResponse } from "next/server";
-import { getRdoById, updateRdo, deleteRdo } from "@/modules/rdo/server";
+import { getRdoById, updateRdo, deleteRdo, rdoLabel } from "@/modules/rdo/server";
 import { AppError } from "@/shared/errors/AppError";
 import { parseIdParam } from "@/shared/http/route-params";
 
@@ -34,6 +35,8 @@ export async function PUT(request: Request, { params }: RouteParams) {
     const rdoId = await parseIdParam(params);
     const body = await request.json();
     const updated = await updateRdo(rdoId, body);
+    const added = Array.isArray(body.photos) ? body.photos.filter((p: { id?: number }) => !p.id).length : 0;
+    await recordUserAction({ action: "rdo_updated", entity: "rdo", entityId: rdoId, details: `${rdoLabel(updated)}${added ? ` · ${added} foto(s) adicionada(s)` : ""}` });
     return NextResponse.json({ rdo: updated, message: "RDO atualizado com sucesso!" });
   } catch (error) {
     if (error instanceof AppError) {
@@ -51,7 +54,8 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
       return NextResponse.json({ error: "ID inválido" }, { status: 400 });
     }
 
-    await deleteRdo(rdoId);
+    const removed = await deleteRdo(rdoId);
+    await recordUserAction({ action: "rdo_deleted", entity: "rdo", entityId: rdoId, details: rdoLabel(removed) });
     return NextResponse.json({ success: true, message: "RDO excluído com sucesso!" });
   } catch (error) {
     if (error instanceof AppError) {

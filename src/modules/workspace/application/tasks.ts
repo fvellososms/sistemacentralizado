@@ -66,5 +66,7 @@ export async function updateTask(id: number, input: Partial<TaskInput>, repo: Ta
 }
 
 export async function deleteTask(id: number, repo: TaskRepository = defaultTaskRepository) {
+  const existing = await repo.findById(id);
   if (!(await repo.delete(id))) throw AppError.notFound("Tarefa não encontrada.");
+  return existing;
 }

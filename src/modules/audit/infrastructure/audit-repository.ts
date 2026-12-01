@@ -1,13 +1,13 @@
 import { db } from "@/db";
 import { auditLogs } from "@/db/schema";
-import { desc } from "drizzle-orm";
+import { desc, inArray } from "drizzle-orm";
 import type { AuditEntry } from "../domain/actions";
 
 export type AuditLogRow = typeof auditLogs.$inferSelect;
 
 export interface AuditRepository {
   insert(entry: AuditEntry): Promise<void>;
-  list(limit: number): Promise<AuditLogRow[]>;
+  list(limit: number, actions?: readonly string[]): Promise<AuditLogRow[]>;
 }
 
 export class DrizzleAuditRepository implements AuditRepository {
@@ -23,8 +23,13 @@ export class DrizzleAuditRepository implements AuditRepository {
     });
   }
 
-  async list(limit: number): Promise<AuditLogRow[]> {
-    return db.select().from(auditLogs).orderBy(desc(auditLogs.createdAt), desc(auditLogs.id)).limit(limit);
+  async list(limit: number, actions?: readonly string[]): Promise<AuditLogRow[]> {
+    return db
+      .select()
+      .from(auditLogs)
+      .where(actions?.length ? inArray(auditLogs.action, [...actions]) : undefined)
+      .orderBy(desc(auditLogs.createdAt), desc(auditLogs.id))
+      .limit(limit);
   }
 }
 
