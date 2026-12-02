@@ -38,13 +38,15 @@ interface AuditLog {
 
 const NO_LOGS: AuditLog[] = [];
 
-const fetchLogs = (limit = 300) => async (): Promise<AuditLog[]> => {
-  const res = await fetch(`/api/admin/auditoria?limite=${limit}`);
+const fetchLogs = (limit = 300, extra = "") => async (): Promise<AuditLog[]> => {
+  const res = await fetch(`/api/admin/auditoria?limite=${limit}${extra}`);
   if (!res.ok) throw new Error(await readApiError(res, "Não foi possível carregar a auditoria."));
   return (await res.json()).logs ?? [];
 };
 const fetchRecentLogs = fetchLogs(300);
 const fetchAuditPageLogs = fetchLogs(1000);
+// Logins come on their own, so the many record changes do not push them out of the security panel.
+const fetchAccessLogs = fetchLogs(1000, "&tipo=acessos");
 
 function AuditTable({ logs }: { logs: AuditLog[] }) {
   if (!logs.length) return <EmptyPanel title="Nenhum registro de auditoria." description="As ações administrativas aparecem aqui." />;
@@ -154,7 +156,8 @@ export function AuditAdmin() {
   const set = (patch: Partial<AuditFilter>) => setFilter((f) => ({ ...f, ...patch }));
   const filtered = useMemo(() => filterAuditLogs(logs, filter), [logs, filter]);
   const actors = useMemo(() => distinctActors(logs), [logs]);
-  const summary = useMemo(() => securitySummary(logs, localDateHour(new Date().toISOString()).date), [logs]);
+  const { data: accessLogs } = useFetched(fetchAccessLogs, NO_LOGS);
+  const summary = useMemo(() => securitySummary(accessLogs, localDateHour(new Date().toISOString()).date), [accessLogs]);
   const filtering = Object.values(filter).some(Boolean);
 
   return (

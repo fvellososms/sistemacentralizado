@@ -1,3 +1,4 @@
+import { recordUserAction } from "@/modules/audit/server";
 import { carregarApr, salvarApr } from "@/lib/apr/repo";
 import type { AprDraft } from "@/lib/apr/types";
 import { validarDraft } from "@/lib/apr/validacao";
@@ -35,6 +36,8 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
       return Response.json({ error: "Esta APR não pode mais ser editada." }, { status: 409 });
     }
     await salvarApr({ ...draft, id: Number(id) }, usuario.id);
+    // The wizard saves at every step: one entry per editing session.
+    await recordUserAction({ action: "apr_updated", entity: "apr", entityId: Number(id), details: `APR ${existente.codigo ?? id}` }, { collapseMinutes: 10 });
     return Response.json({ id: Number(id) });
   } catch (e) {
     console.error(e);

@@ -1,3 +1,4 @@
+import { recordUserAction } from "@/modules/audit/server";
 import { NextResponse } from "next/server";
 import { deletePhoto } from "@/modules/rdo/server";
 import { AppError } from "@/shared/errors/AppError";
@@ -14,7 +15,8 @@ export async function DELETE(request: Request, { params }: RouteParams) {
       return NextResponse.json({ error: "ID inválido" }, { status: 400 });
     }
 
-    await deletePhoto(photoId);
+    const description = await deletePhoto(photoId);
+    await recordUserAction({ action: "photo_deleted", entity: "rdo", details: `Foto #${photoId}${description ? ` · ${description}` : ""}` });
     return NextResponse.json({ success: true, message: "Foto removida com sucesso!" });
   } catch (error) {
     if (error instanceof AppError) {

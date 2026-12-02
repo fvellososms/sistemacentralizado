@@ -1,3 +1,4 @@
+import { recordUserAction } from "@/modules/audit/server";
 import { listarAprs, salvarApr } from "@/lib/apr/repo";
 import type { AprDraft, AprStatus } from "@/lib/apr/types";
 import { getUsuarioAtual } from "@/db/session";
@@ -33,6 +34,7 @@ export async function POST(req: Request) {
   try {
     const usuario = await getUsuarioAtual();
     const id = await salvarApr({ ...draft, id: null }, usuario.id);
+    await recordUserAction({ action: "apr_created", entity: "apr", entityId: id, details: draft.localObra });
     return Response.json({ id }, { status: 201 });
   } catch (e) {
     console.error(e);

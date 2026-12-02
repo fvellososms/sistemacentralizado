@@ -1,3 +1,6 @@
 {
-  "crons": [{ "path": "/api/cron/nc-lembretes", "schedule": "0 11 * * *" }]
+  "crons": [
+    { "path": "/api/cron/nc-lembretes", "schedule": "0 11 * * *" },
+    { "path": "/api/cron/avisos-gestores", "schedule": "10 11 * * *" }
+  ]
 }

@@ -17,6 +17,7 @@ import {
 } from "../domain/checklists";
 import { checklistRepository as repo } from "../infrastructure/checklist-repository";
 import { StorageNaoConfigurado, photoStorage } from "../infrastructure/photo-storage";
+import { abrirOportunidadesDaInspecao } from "./inspection-oms";
 
 const ARMAZENAMENTO_INDISPONIVEL =
   "O armazenamento de fotos não está configurado. Peça ao administrador para definir a chave SUPABASE_SECRET_KEY.";
@@ -75,7 +76,23 @@ export async function criarInspecao(body: Partial<InspecaoInput>, sessao: Sessio
     { id: inspecao.id, projectId: obra.id, modeloNome: campos.modeloNome.trim(), dataInspecao: campos.dataInspecao },
     sessao
   );
-  return inspecao;
+  const oportunidades = await abrirOportunidadesDaInspecao(
+    {
+      inspecaoId: inspecao.id,
+      projectId: obra.id,
+      modeloNome: campos.modeloNome.trim(),
+      dataInspecao: campos.dataInspecao,
+      numero: campos.numero ?? "",
+      tag: campos.tag ?? "",
+      local: campos.local ?? "",
+      objeto: campos.objeto ?? "",
+      inspetor: campos.inspetor ?? sessao.name,
+    },
+    respostas,
+    obra,
+    sessao
+  );
+  return { ...inspecao, oportunidades };
 }
 
 export async function obterInspecao(id: number) {

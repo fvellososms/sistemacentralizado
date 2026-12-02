@@ -27,3 +27,16 @@ export async function resolveTeamMember(id: unknown, repo: UserRepository = defa
 /** Key used to match names typed in files (ESO) with users: no accents, case or extra spaces. */
 export const teamNameKey = (name: string) =>
   normalizeEmail(name.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " "));
+
+/** Managers are the active administrators: they receive the system alerts. */
+export async function listManagerIds(repo: UserRepository = defaultUserRepository): Promise<number[]> {
+  return (await repo.list()).filter((u) => u.active && u.accessLevel === "admin").map((u) => u.id);
+}
+
+/** Active user with this name (case, accents and extra spaces ignored); null when there is none or it is ambiguous. */
+export async function findActiveUserIdByName(name: string | null | undefined, repo: UserRepository = defaultUserRepository): Promise<number | null> {
+  if (!name?.trim()) return null;
+  const key = teamNameKey(name);
+  const matches = (await repo.list()).filter((u) => u.active && teamNameKey(u.name) === key);
+  return matches.length === 1 ? matches[0].id : null;
+}

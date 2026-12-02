@@ -6,6 +6,7 @@ import { todayInSaoPaulo } from "@/modules/workspace/domain/activities";
 import { completeRecordTask, registerNcTask, removeRecordTask, rescheduleRecordTask } from "@/modules/workspace/application/record-tasks";
 import { MAIN_ADMIN_EMAIL, type SessionUser } from "@/modules/users/application/session";
 import { validateNaoConformidade, type NaoConformidadeInput } from "../domain/non-conformities";
+import { notifyOmEvent } from "./om-notices";
 import { buildNcNotificationEmail, numeroNc } from "../domain/nc-notification";
 import { buildNcLembreteEmail, buildNcVerificacaoEmail } from "../domain/nc-workflow-emails";
 import {
@@ -68,13 +69,14 @@ export async function createNaoConformidade(
   input: Partial<NaoConformidadeInput>,
   repo: NaoConformidadeRepository = defaultNaoConformidadeRepository,
   mailer: Mailer = defaultMailer,
-  actor?: SessionUser | null
+  actor?: SessionUser | null,
+  options: { origem?: string } = {}
 ): Promise<{ naoConformidade: NaoConformidadeRow; email: SendResult }> {
   const { isValid, errors } = validateNaoConformidade(input, todayInSaoPaulo());
   if (!isValid) {
     throw new AppError(Object.values(errors).join(" "), 422, "NC_INVALIDA");
   }
-  const naoConformidade = await repo.create({ ...(input as NaoConformidadeInput), criadoPor: actor?.name ?? null });
+  const naoConformidade = await repo.create({ ...(input as NaoConformidadeInput), criadoPor: actor?.name ?? null, origem: options.origem ?? null });
   await repo.addEvento(naoConformidade.id, "criada", `Responsável pelo tratamento: ${naoConformidade.responsavelNome}.`, actor?.name ?? null);
   await registerNcTask({
     id: naoConformidade.id,
@@ -104,6 +106,7 @@ export async function resolveNaoConformidade(
   if (!updated) throw AppError.internal("Não foi possível atualizar a oportunidade de melhoria.");
   await repo.addEvento(id, "encerrada", "Encerramento direto, sem verificação registrada.", actor?.name ?? null);
   await completeRecordTask(`nc:${id}`);
+  if (actor) await notifyOmEvent(existing, "encerrada", actor);
   return updated;
 }
 
@@ -206,6 +209,7 @@ export async function executeNcAction(
         });
         await repo.addEvento(id, eficaz ? "encerrada" : "reaberta", body.observacao!.trim(), autor);
         if (eficaz) await completeRecordTask(`nc:${id}`);
+        await notifyOmEvent(nc, eficaz ? "encerrada" : "reaberta", actor, eficaz ? undefined : body.observacao!.trim());
         await recordAudit({ actorId: actor.id, actorName: autor, action: "nc_verified", entity: "nc", entityId: id, details: `${numero} · ${eficaz ? "eficaz" : "ineficaz"}` });
         break;
       }
@@ -221,6 +225,7 @@ export async function executeNcAction(
         const detalhe = `${nc.prazo.split("-").reverse().join("/")} para ${body.novoPrazo!.split("-").reverse().join("/")}. ${body.justificativa!.trim()}`;
         await repo.addEvento(id, "prazo_prorrogado", detalhe, autor);
         await rescheduleRecordTask(`nc:${id}`, body.novoPrazo!);
+        await notifyOmEvent(nc, "prazo_prorrogado", actor, detalhe);
         await recordAudit({ actorId: actor.id, actorName: autor, action: "nc_deadline_extended", entity: "nc", entityId: id, details: `${numero} · ${detalhe}` });
         break;
       }

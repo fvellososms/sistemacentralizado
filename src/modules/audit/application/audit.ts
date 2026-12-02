@@ -11,6 +11,6 @@ export async function recordAudit(entry: AuditEntry, repo: AuditRepository = def
   }
 }
 
-export async function listAuditLogs(limit = 200, repo: AuditRepository = defaultAuditRepository) {
-  return withDatabase(() => repo.list(Math.min(Math.max(limit, 1), 1000)));
+export async function listAuditLogs(limit = 200, actions?: readonly string[], repo: AuditRepository = defaultAuditRepository) {
+  return withDatabase(() => repo.list(Math.min(Math.max(limit, 1), 1000), actions));
 }

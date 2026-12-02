@@ -20,6 +20,7 @@ import {
   type TaskStage,
 } from "@/modules/workspace";
 import { ModalShell, inputClass, labelClass, readApiError } from "./shared";
+import { CommentsPanel } from "@/components/comments/CommentsPanel";
 import { CollaboratorSelect } from "./CollaboratorSelect";
 import type { TeamMember } from "./api";
 
@@ -285,6 +286,7 @@ export function TaskFormModal({
           {error("notes")}
         </div>
       </div>
+      {task && <CommentsPanel entity="task" id={task.id} />}
     </ModalShell>
   );
 }

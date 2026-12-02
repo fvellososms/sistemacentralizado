@@ -1,3 +1,4 @@
+import { AppError } from "@/shared/errors/AppError";
 import { db } from "@/db";
 import {
   projects,
@@ -24,6 +25,20 @@ import {
   updateFallbackRdo,
 } from "./rdo-fallback-store";
 
+/**
+ * The local store only stands in for the database on a developer's machine. In production a write
+ * that did not reach the database must fail, so the screen keeps what was typed.
+ */
+const localFallbackAllowed = () => process.env.NODE_ENV !== "production";
+const skipDatabase = () => localFallbackAllowed() && isRdoDbRecentlyDown();
+
+const SAVE_FAILED = "O RDO não foi gravado no banco de dados. Os dados continuam na tela.";
+
+function writeFailed(message: string, error: unknown): AppError {
+  console.error(message, error);
+  return AppError.serviceUnavailable(message, "RDO_NAO_GRAVADO");
+}
+
 export interface RdoRepository {
   findMany(filter?: { projectId?: number; month?: string }): Promise<any[]>;
   findById(id: number): Promise<any | null>;
@@ -41,11 +56,13 @@ export interface RdoRepository {
   update(id: number, data: any): Promise<any | null>;
   delete(id: number): Promise<boolean>;
   deletePhoto(id: number): Promise<boolean>;
+  /** "RDO nº X (date)" of the photo, for the audit log; null when it cannot be read. */
+  describePhoto(id: number): Promise<string | null>;
 }
 
 export class DrizzleRdoRepository implements RdoRepository {
   async findMany(filter?: { projectId?: number; month?: string }): Promise<any[]> {
-    if (isRdoDbRecentlyDown()) {
+    if (skipDatabase()) {
       return listFallbackRdos(filter);
     }
 
@@ -180,7 +197,7 @@ export class DrizzleRdoRepository implements RdoRepository {
   }
 
   async findById(id: number): Promise<any | null> {
-    if (isRdoDbRecentlyDown()) {
+    if (skipDatabase()) {
       return findFallbackRdoById(id);
     }
 
@@ -236,13 +253,15 @@ export class DrizzleRdoRepository implements RdoRepository {
       if (isDatabaseUnavailableError(e)) {
         markRdoDbDown();
       }
+      // In production "not found" would be wrong: the RDO may well exist, the database just did not answer.
+      if (!localFallbackAllowed()) throw writeFailed("Não foi possível acessar o RDO no banco de dados.", e);
       console.warn("DrizzleRdoRepository.findById: Database unavailable, returning fallback RDO.", e);
       return findFallbackRdoById(id);
     }
   }
 
   async getNextRdoNumber(projectId: number): Promise<number> {
-    if (isRdoDbRecentlyDown()) {
+    if (skipDatabase()) {
       return getNextFallbackRdoNumber(projectId);
     }
 
@@ -255,9 +274,9 @@ export class DrizzleRdoRepository implements RdoRepository {
         .limit(1);
 
       const dbNext = existing.length > 0 ? existing[0].rdoNumber + 1 : 1;
-      const fallbackNext = getNextFallbackRdoNumber(projectId);
-      return Math.max(dbNext, fallbackNext);
-    } catch {
+      return localFallbackAllowed() ? Math.max(dbNext, getNextFallbackRdoNumber(projectId)) : dbNext;
+    } catch (e) {
+      if (!localFallbackAllowed()) throw writeFailed(SAVE_FAILED, e);
       markRdoDbDown();
       return getNextFallbackRdoNumber(projectId);
     }
@@ -273,148 +292,152 @@ export class DrizzleRdoRepository implements RdoRepository {
       ownTeamCount: number;
     }
   ): Promise<any> {
-    if (isRdoDbRecentlyDown()) {
+    if (skipDatabase()) {
       return createFallbackRdo(data);
     }
 
     try {
-      const occurrences = Array.isArray(data.occurrences) ? data.occurrences : [];
-      const hasOccurrences = occurrences.length > 0 || Boolean(data.hasOccurrences);
+      // All or nothing: a failure in any step leaves the database as it was.
+      return await db.transaction(async (tx) => {
+        const occurrences = Array.isArray(data.occurrences) ? data.occurrences : [];
+        const hasOccurrences = occurrences.length > 0 || Boolean(data.hasOccurrences);
 
-      const existingProject = await db
-        .select({ id: projects.id })
-        .from(projects)
-        .where(eq(projects.id, data.projectId))
-        .limit(1);
+        const existingProject = await tx
+          .select({ id: projects.id })
+          .from(projects)
+          .where(eq(projects.id, data.projectId))
+          .limit(1);
 
-      if (existingProject.length === 0) {
-        const staticMatch =
-          STATIC_PROJECTS.find((p) => p.id === data.projectId) ?? STATIC_PROJECTS[0];
-        await db
-          .insert(projects)
+        if (existingProject.length === 0) {
+          const staticMatch =
+            STATIC_PROJECTS.find((p) => p.id === data.projectId) ?? STATIC_PROJECTS[0];
+          await tx
+            .insert(projects)
+            .values({
+              id: data.projectId,
+              name: staticMatch.name,
+              code: staticMatch.code,
+              companyName: staticMatch.companyName,
+              address: staticMatch.address,
+              managerName: staticMatch.managerName,
+              status: staticMatch.status,
+              startDate: staticMatch.startDate,
+            })
+            .onConflictDoNothing();
+        }
+
+        // Insert main RDO
+        const [newRdo] = await tx
+          .insert(rdos)
           .values({
-            id: data.projectId,
-            name: staticMatch.name,
-            code: staticMatch.code,
-            companyName: staticMatch.companyName,
-            address: staticMatch.address,
-            managerName: staticMatch.managerName,
-            status: staticMatch.status,
-            startDate: staticMatch.startDate,
+            projectId: data.projectId,
+            rdoNumber: data.rdoNumber,
+            date: data.date,
+            dayOfWeek: data.dayOfWeek,
+            dayStatus: data.dayStatus || "trabalhando",
+            workCondition: data.workCondition || "praticavel",
+            workConditionMorning: data.workConditionMorning || "praticavel",
+            workConditionAfternoon: data.workConditionAfternoon || "praticavel",
+            weatherMorning: data.weatherMorning || "sol",
+            weatherAfternoon: data.weatherAfternoon || "sol",
+            ownTeamCount: data.ownTeamCount,
+            contractorTeamCount: data.contractorTeamCount,
+            totalHeadcount: data.totalHeadcount,
+            totalHh: data.totalHh,
+            hasOccurrences,
+            observations: data.observations || null,
+            authorName: data.authorName || "Não informado",
+            status: "concluido",
           })
-          .onConflictDoNothing();
-      }
+          .returning();
 
-      // Insert main RDO
-      const [newRdo] = await db
-        .insert(rdos)
-        .values({
-          projectId: data.projectId,
-          rdoNumber: data.rdoNumber,
-          date: data.date,
-          dayOfWeek: data.dayOfWeek,
-          dayStatus: data.dayStatus || "trabalhando",
-          workCondition: data.workCondition || "praticavel",
-          workConditionMorning: data.workConditionMorning || "praticavel",
-          workConditionAfternoon: data.workConditionAfternoon || "praticavel",
-          weatherMorning: data.weatherMorning || "sol",
-          weatherAfternoon: data.weatherAfternoon || "sol",
-          ownTeamCount: data.ownTeamCount,
-          contractorTeamCount: data.contractorTeamCount,
-          totalHeadcount: data.totalHeadcount,
-          totalHh: data.totalHh,
-          hasOccurrences,
-          observations: data.observations || null,
-          authorName: data.authorName || "Não informado",
-          status: "concluido",
-        })
-        .returning();
-
-      // Contractors
-      if (data.contractors && data.contractors.length > 0) {
-        for (const c of data.contractors) {
-          if (c.companyName) {
-            await db.insert(rdoContractors).values({
-              rdoId: newRdo.id,
-              companyName: c.companyName,
-              trade: c.trade || "Construção Civil",
-              workerCount: parseInt(String(c.workerCount ?? 1), 10) || 1,
-            });
+        // Contractors
+        if (data.contractors && data.contractors.length > 0) {
+          for (const c of data.contractors) {
+            if (c.companyName) {
+              await tx.insert(rdoContractors).values({
+                rdoId: newRdo.id,
+                companyName: c.companyName,
+                trade: c.trade || "Construção Civil",
+                workerCount: parseInt(String(c.workerCount ?? 1), 10) || 1,
+              });
+            }
           }
         }
-      }
 
-      // Activities
-      if (data.activities && data.activities.length > 0) {
-        for (const act of data.activities) {
-          if (act.description) {
-            await db.insert(rdoActivities).values({
-              rdoId: newRdo.id,
-              description: act.description,
-              location: act.location || "Canteiro Geral",
-              status: act.status || "em_andamento",
-              hasOvertime: Boolean(act.hasOvertime),
-              overtimeHours: act.overtimeHours ? String(act.overtimeHours) : "0",
-            });
+        // Activities
+        if (data.activities && data.activities.length > 0) {
+          for (const act of data.activities) {
+            if (act.description) {
+              await tx.insert(rdoActivities).values({
+                rdoId: newRdo.id,
+                description: act.description,
+                location: act.location || "Canteiro Geral",
+                status: act.status || "em_andamento",
+                hasOvertime: Boolean(act.hasOvertime),
+                overtimeHours: act.overtimeHours ? String(act.overtimeHours) : "0",
+              });
+            }
           }
         }
-      }
 
-      // Non-Conformities
-      if (data.nonConformities && data.nonConformities.length > 0) {
-        for (const nc of data.nonConformities) {
-          if (nc.description) {
-            await db.insert(rdoNonConformities).values({
-              rdoId: newRdo.id,
-              description: nc.description,
-              nr: nc.nr || null,
-              severity: nc.severity || "media",
-              correctiveAction: nc.correctiveAction || "",
-              status: nc.status || "resolvido",
-            });
+        // Non-Conformities
+        if (data.nonConformities && data.nonConformities.length > 0) {
+          for (const nc of data.nonConformities) {
+            if (nc.description) {
+              await tx.insert(rdoNonConformities).values({
+                rdoId: newRdo.id,
+                description: nc.description,
+                nr: nc.nr || null,
+                severity: nc.severity || "media",
+                correctiveAction: nc.correctiveAction || "",
+                status: nc.status || "resolvido",
+              });
+            }
           }
         }
-      }
 
-      // Occurrences
-      if (occurrences.length > 0) {
-        let occIndex = 1;
-        for (const occ of occurrences) {
-          if (occ.title || occ.description) {
-            await db.insert(rdoOccurrences).values({
-              rdoId: newRdo.id,
-              orderIndex: occIndex++,
-              category: occ.category || "Geral",
-              title: occ.title || `Ocorrência #${occIndex - 1}`,
-              description: occ.description || "",
-              impactedHours: occ.impactedHours ? String(occ.impactedHours) : "0",
-            });
+        // Occurrences
+        if (occurrences.length > 0) {
+          let occIndex = 1;
+          for (const occ of occurrences) {
+            if (occ.title || occ.description) {
+              await tx.insert(rdoOccurrences).values({
+                rdoId: newRdo.id,
+                orderIndex: occIndex++,
+                category: occ.category || "Geral",
+                title: occ.title || `Ocorrência #${occIndex - 1}`,
+                description: occ.description || "",
+                impactedHours: occ.impactedHours ? String(occ.impactedHours) : "0",
+              });
+            }
           }
         }
-      }
 
-      // Photos
-      if (data.photos && data.photos.length > 0) {
-        for (const photo of data.photos) {
-          if (photo.photoUrl) {
-            await db.insert(rdoPhotos).values({
-              rdoId: newRdo.id,
-              activityName: photo.activityName || "Serviço Geral de Canteiro",
-              nonConformityText: photo.nonConformityText || null,
-              goodPracticeText: photo.goodPracticeText || null,
-              caption: photo.caption || "",
-              photoUrl: photo.photoUrl,
-              timestamp:
-                photo.timestamp || `${data.date} ${new Date().toTimeString().slice(0, 8)}`,
-              locationText: photo.locationText || "Canteiro de Obras",
-              showWatermark: photo.showWatermark !== false,
-            });
+        // Photos
+        if (data.photos && data.photos.length > 0) {
+          for (const photo of data.photos) {
+            if (photo.photoUrl) {
+              await tx.insert(rdoPhotos).values({
+                rdoId: newRdo.id,
+                activityName: photo.activityName || "Serviço Geral de Canteiro",
+                nonConformityText: photo.nonConformityText || null,
+                goodPracticeText: photo.goodPracticeText || null,
+                caption: photo.caption || "",
+                photoUrl: photo.photoUrl,
+                timestamp:
+                  photo.timestamp || `${data.date} ${new Date().toTimeString().slice(0, 8)}`,
+                locationText: photo.locationText || "Canteiro de Obras",
+                showWatermark: photo.showWatermark !== false,
+              });
+            }
           }
         }
-      }
 
-      return newRdo;
+        return newRdo;
+      });
     } catch (e) {
+      if (!localFallbackAllowed()) throw writeFailed(SAVE_FAILED, e);
       markRdoDbDown();
       console.warn("DrizzleRdoRepository.create: Database unavailable, persisting RDO in local fallback store.", e);
       return createFallbackRdo(data);
@@ -422,129 +445,133 @@ export class DrizzleRdoRepository implements RdoRepository {
   }
 
   async update(id: number, body: any): Promise<any | null> {
-    if (isRdoDbRecentlyDown()) {
+    if (skipDatabase()) {
       return updateFallbackRdo(id, body);
     }
 
     try {
-      const [existing] = await db.select().from(rdos).where(eq(rdos.id, id)).limit(1);
-      if (!existing) {
-        return updateFallbackRdo(id, body);
-      }
+      // All or nothing: a failure in any step leaves the database as it was.
+      return await db.transaction(async (tx) => {
+        const [existing] = await tx.select().from(rdos).where(eq(rdos.id, id)).limit(1);
+        if (!existing) {
+          return localFallbackAllowed() ? updateFallbackRdo(id, body) : null;
+        }
 
-      const [updated] = await db
-        .update(rdos)
-        .set({
-          dayStatus: body.dayStatus ?? existing.dayStatus,
-          workCondition: body.workCondition ?? existing.workCondition,
-          workConditionMorning: body.workConditionMorning ?? existing.workConditionMorning,
-          workConditionAfternoon: body.workConditionAfternoon ?? existing.workConditionAfternoon,
-          weatherMorning: body.weatherMorning ?? existing.weatherMorning,
-          weatherAfternoon: body.weatherAfternoon ?? existing.weatherAfternoon,
-          ownTeamCount: body.ownTeamCount ?? existing.ownTeamCount,
-          contractorTeamCount: body.contractorTeamCount ?? existing.contractorTeamCount,
-          totalHeadcount: body.totalHeadcount ?? existing.totalHeadcount,
-          totalHh: body.totalHh ? String(body.totalHh) : existing.totalHh,
-          hasOccurrences:
-            body.hasOccurrences !== undefined
-              ? Boolean(body.hasOccurrences)
-              : existing.hasOccurrences,
-          observations:
-            body.observations !== undefined ? body.observations : existing.observations,
-          updatedAt: new Date(),
-        })
-        .where(eq(rdos.id, id))
-        .returning();
+        const [updated] = await tx
+          .update(rdos)
+          .set({
+            dayStatus: body.dayStatus ?? existing.dayStatus,
+            workCondition: body.workCondition ?? existing.workCondition,
+            workConditionMorning: body.workConditionMorning ?? existing.workConditionMorning,
+            workConditionAfternoon: body.workConditionAfternoon ?? existing.workConditionAfternoon,
+            weatherMorning: body.weatherMorning ?? existing.weatherMorning,
+            weatherAfternoon: body.weatherAfternoon ?? existing.weatherAfternoon,
+            ownTeamCount: body.ownTeamCount ?? existing.ownTeamCount,
+            contractorTeamCount: body.contractorTeamCount ?? existing.contractorTeamCount,
+            totalHeadcount: body.totalHeadcount ?? existing.totalHeadcount,
+            totalHh: body.totalHh ? String(body.totalHh) : existing.totalHh,
+            hasOccurrences:
+              body.hasOccurrences !== undefined
+                ? Boolean(body.hasOccurrences)
+                : existing.hasOccurrences,
+            observations:
+              body.observations !== undefined ? body.observations : existing.observations,
+            updatedAt: new Date(),
+          })
+          .where(eq(rdos.id, id))
+          .returning();
 
-      if (Array.isArray(body.contractors)) {
-        await db.delete(rdoContractors).where(eq(rdoContractors.rdoId, id));
-        for (const c of body.contractors) {
-          if (c.companyName) {
-            await db.insert(rdoContractors).values({
-              rdoId: id,
-              companyName: c.companyName,
-              trade: c.trade || "Construção Civil",
-              workerCount: parseInt(String(c.workerCount ?? 1), 10) || 1,
-            });
+        if (Array.isArray(body.contractors)) {
+          await tx.delete(rdoContractors).where(eq(rdoContractors.rdoId, id));
+          for (const c of body.contractors) {
+            if (c.companyName) {
+              await tx.insert(rdoContractors).values({
+                rdoId: id,
+                companyName: c.companyName,
+                trade: c.trade || "Construção Civil",
+                workerCount: parseInt(String(c.workerCount ?? 1), 10) || 1,
+              });
+            }
           }
         }
-      }
 
-      if (Array.isArray(body.activities)) {
-        await db.delete(rdoActivities).where(eq(rdoActivities.rdoId, id));
-        for (const act of body.activities) {
-          if (act.description) {
-            await db.insert(rdoActivities).values({
-              rdoId: id,
-              description: act.description,
-              location: act.location || "Canteiro Geral",
-              status: act.status || "em_andamento",
-              hasOvertime: Boolean(act.hasOvertime),
-              overtimeHours: act.overtimeHours ? String(act.overtimeHours) : "0",
-            });
+        if (Array.isArray(body.activities)) {
+          await tx.delete(rdoActivities).where(eq(rdoActivities.rdoId, id));
+          for (const act of body.activities) {
+            if (act.description) {
+              await tx.insert(rdoActivities).values({
+                rdoId: id,
+                description: act.description,
+                location: act.location || "Canteiro Geral",
+                status: act.status || "em_andamento",
+                hasOvertime: Boolean(act.hasOvertime),
+                overtimeHours: act.overtimeHours ? String(act.overtimeHours) : "0",
+              });
+            }
           }
         }
-      }
 
-      if (Array.isArray(body.occurrences)) {
-        await db.delete(rdoOccurrences).where(eq(rdoOccurrences.rdoId, id));
-        let idx = 1;
-        for (const occ of body.occurrences) {
-          if (occ.title || occ.description) {
-            await db.insert(rdoOccurrences).values({
-              rdoId: id,
-              orderIndex: idx++,
-              category: occ.category || "Geral",
-              title: occ.title || `Ocorrência #${idx - 1}`,
-              description: occ.description || "",
-              impactedHours: occ.impactedHours ? String(occ.impactedHours) : "0",
-            });
+        if (Array.isArray(body.occurrences)) {
+          await tx.delete(rdoOccurrences).where(eq(rdoOccurrences.rdoId, id));
+          let idx = 1;
+          for (const occ of body.occurrences) {
+            if (occ.title || occ.description) {
+              await tx.insert(rdoOccurrences).values({
+                rdoId: id,
+                orderIndex: idx++,
+                category: occ.category || "Geral",
+                title: occ.title || `Ocorrência #${idx - 1}`,
+                description: occ.description || "",
+                impactedHours: occ.impactedHours ? String(occ.impactedHours) : "0",
+              });
+            }
           }
         }
-      }
 
-      if (Array.isArray(body.nonConformities)) {
-        await db.delete(rdoNonConformities).where(eq(rdoNonConformities.rdoId, id));
-        for (const nc of body.nonConformities) {
-          if (nc.description) {
-            await db.insert(rdoNonConformities).values({
-              rdoId: id,
-              description: nc.description,
-              nr: nc.nr || null,
-              severity: nc.severity || "media",
-              correctiveAction: nc.correctiveAction || "",
-              status: nc.status || "resolvido",
-            });
+        if (Array.isArray(body.nonConformities)) {
+          await tx.delete(rdoNonConformities).where(eq(rdoNonConformities.rdoId, id));
+          for (const nc of body.nonConformities) {
+            if (nc.description) {
+              await tx.insert(rdoNonConformities).values({
+                rdoId: id,
+                description: nc.description,
+                nr: nc.nr || null,
+                severity: nc.severity || "media",
+                correctiveAction: nc.correctiveAction || "",
+                status: nc.status || "resolvido",
+              });
+            }
           }
         }
-      }
 
-      // Existing photos keep their image; only the linked data changes. New ones are inserted.
-      // Nothing is deleted here: photos are removed one by one from the RDO details screen.
-      if (Array.isArray(body.photos)) {
-        for (const photo of body.photos) {
-          const linked = {
-            activityName: photo.activityName || "Serviço Geral de Canteiro",
-            nonConformityText: photo.nonConformityText || null,
-            caption: photo.caption || "",
-            showWatermark: photo.showWatermark !== false,
-          };
-          if (photo.id) {
-            await db.update(rdoPhotos).set(linked).where(and(eq(rdoPhotos.id, photo.id), eq(rdoPhotos.rdoId, id)));
-          } else if (photo.photoUrl) {
-            await db.insert(rdoPhotos).values({
-              ...linked,
-              rdoId: id,
-              photoUrl: photo.photoUrl,
-              timestamp: photo.timestamp || `${existing.date} ${new Date().toTimeString().slice(0, 8)}`,
-              locationText: photo.locationText || "Canteiro de Obras",
-            });
+        // Existing photos keep their image; only the linked data changes. New ones are inserted.
+        // Nothing is deleted here: photos are removed one by one from the RDO details screen.
+        if (Array.isArray(body.photos)) {
+          for (const photo of body.photos) {
+            const linked = {
+              activityName: photo.activityName || "Serviço Geral de Canteiro",
+              nonConformityText: photo.nonConformityText || null,
+              caption: photo.caption || "",
+              showWatermark: photo.showWatermark !== false,
+            };
+            if (photo.id) {
+              await tx.update(rdoPhotos).set(linked).where(and(eq(rdoPhotos.id, photo.id), eq(rdoPhotos.rdoId, id)));
+            } else if (photo.photoUrl) {
+              await tx.insert(rdoPhotos).values({
+                ...linked,
+                rdoId: id,
+                photoUrl: photo.photoUrl,
+                timestamp: photo.timestamp || `${existing.date} ${new Date().toTimeString().slice(0, 8)}`,
+                locationText: photo.locationText || "Canteiro de Obras",
+              });
+            }
           }
         }
-      }
 
-      return updated;
+        return updated;
+      });
     } catch (e) {
+      if (!localFallbackAllowed()) throw writeFailed(SAVE_FAILED, e);
       markRdoDbDown();
       console.warn("DrizzleRdoRepository.update: Database unavailable, updating fallback RDO.", e);
       return updateFallbackRdo(id, body);
@@ -552,30 +579,45 @@ export class DrizzleRdoRepository implements RdoRepository {
   }
 
   async delete(id: number): Promise<boolean> {
-    if (isRdoDbRecentlyDown()) {
+    if (skipDatabase()) {
       return deleteFallbackRdo(id);
     }
 
     try {
-      await Promise.all([
-        db.delete(rdoActivities).where(eq(rdoActivities.rdoId, id)),
-        db.delete(rdoContractors).where(eq(rdoContractors.rdoId, id)),
-        db.delete(rdoNonConformities).where(eq(rdoNonConformities.rdoId, id)),
-        db.delete(rdoOccurrences).where(eq(rdoOccurrences.rdoId, id)),
-        db.delete(rdoPhotos).where(eq(rdoPhotos.rdoId, id)),
-      ]);
-      await db.delete(rdos).where(eq(rdos.id, id));
+      await db.transaction(async (tx) => {
+        await tx.delete(rdoActivities).where(eq(rdoActivities.rdoId, id));
+        await tx.delete(rdoContractors).where(eq(rdoContractors.rdoId, id));
+        await tx.delete(rdoNonConformities).where(eq(rdoNonConformities.rdoId, id));
+        await tx.delete(rdoOccurrences).where(eq(rdoOccurrences.rdoId, id));
+        await tx.delete(rdoPhotos).where(eq(rdoPhotos.rdoId, id));
+        await tx.delete(rdos).where(eq(rdos.id, id));
+      });
       deleteFallbackRdo(id);
       return true;
     } catch (e) {
+      if (!localFallbackAllowed()) throw writeFailed("O RDO não foi excluído: o banco de dados não confirmou.", e);
       markRdoDbDown();
       console.warn("DrizzleRdoRepository.delete: Database unavailable, deleting from fallback store.", e);
       return deleteFallbackRdo(id);
     }
   }
 
+  async describePhoto(id: number): Promise<string | null> {
+    try {
+      const [row] = await db
+        .select({ rdoNumber: rdos.rdoNumber, date: rdos.date })
+        .from(rdoPhotos)
+        .innerJoin(rdos, eq(rdos.id, rdoPhotos.rdoId))
+        .where(eq(rdoPhotos.id, id))
+        .limit(1);
+      return row ? `RDO nº ${row.rdoNumber} (${row.date.split("-").reverse().join("/")})` : null;
+    } catch {
+      return null;
+    }
+  }
+
   async deletePhoto(id: number): Promise<boolean> {
-    if (isRdoDbRecentlyDown()) {
+    if (skipDatabase()) {
       return deleteFallbackPhoto(id);
     }
 
@@ -584,6 +626,7 @@ export class DrizzleRdoRepository implements RdoRepository {
       deleteFallbackPhoto(id);
       return true;
     } catch (e) {
+      if (!localFallbackAllowed()) throw writeFailed("A foto não foi excluída: o banco de dados não confirmou.", e);
       markRdoDbDown();
       console.warn("DrizzleRdoRepository.deletePhoto: Database unavailable, deleting from fallback store.", e);
       return deleteFallbackPhoto(id);

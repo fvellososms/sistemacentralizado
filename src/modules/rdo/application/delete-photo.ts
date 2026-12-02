@@ -4,14 +4,15 @@ import { RdoRepository, defaultRdoRepository } from "../infrastructure/rdo-repos
 export async function deletePhoto(
   id: number,
   repo: RdoRepository = defaultRdoRepository
-): Promise<boolean> {
+) {
   if (!id || id <= 0) {
     throw AppError.badRequest("ID inválido para exclusão da foto.");
   }
+  const description = await repo.describePhoto(id);
   const success = await repo.deletePhoto(id);
   if (!success) {
     throw AppError.internal("Falha ao excluir foto.");
   }
-  return true;
+  return description;
 }
 

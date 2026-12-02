@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { defaultNaoConformidadeRepository, deleteNaoConformidade, getNaoConformidadeDetail, resolveNaoConformidade } from "@/modules/quality/server";
+import { recordUserAction } from "@/modules/audit/server";
 import { requireAdmin } from "@/modules/users/server";
 import { AppError } from "@/shared/errors/AppError";
 import { errorResponse } from "@/shared/http/route-error";
@@ -23,6 +24,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const body = (await request.json().catch(() => ({}))) as { status?: string };
     if (body.status !== "resolvida") throw AppError.badRequest("Requisição inválida.");
     const naoConformidade = await resolveNaoConformidade(id, defaultNaoConformidadeRepository, await requireAdmin());
+    await recordUserAction({ action: "nc_updated", entity: "nc", entityId: id, details: `${naoConformidade.titulo} · encerrada` });
     return NextResponse.json({ naoConformidade });
   } catch (error) {
     return errorResponse(error, "Falha ao atualizar a oportunidade de melhoria.", "PATCH /api/qualidade/nao-conformidades/[id]");

@@ -1,3 +1,4 @@
+import { recordUserAction } from "@/modules/audit/server";
 import { NextResponse } from "next/server";
 import { createNaoConformidade, listNaoConformidades } from "@/modules/quality/server";
 import { getSessionUser } from "@/modules/users/server";
@@ -21,6 +22,7 @@ export async function POST(request: Request) {
       defaultMailer,
       await getSessionUser()
     );
+    await recordUserAction({ action: "nc_created", entity: "nc", entityId: naoConformidade.id, details: naoConformidade.titulo });
     return NextResponse.json({ naoConformidade, email, message: "Oportunidade de melhoria registrada." }, { status: 201 });
   } catch (error) {
     return errorResponse(error, "Falha ao registrar a oportunidade de melhoria.", "Erro ao registrar oportunidade de melhoria");

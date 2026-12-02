@@ -1,3 +1,4 @@
+import { recordUserAction } from "@/modules/audit/server";
 import { NextResponse } from "next/server";
 import { createTask, listTasks } from "@/modules/workspace/server";
 import { getSessionUser } from "@/modules/users/server";
@@ -13,6 +14,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const task = await createTask(await request.json(), undefined, await getSessionUser());
+    await recordUserAction({ action: "task_created", entity: "task", entityId: task.id, details: `“${task.title}” (${task.company}) · ${task.collaborator}` });
     return NextResponse.json({ task, message: "Tarefa criada." }, { status: 201 });
   } catch (error) {
     if (error instanceof AppError) return NextResponse.json({ error: error.message }, { status: error.statusCode });
