@@ -3,7 +3,8 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Camera, CheckCircle2, FileWarning, Mail, Plus, Trash2, X } from "lucide-react";
+import { ArrowLeft, Camera, CheckCircle2, FileWarning, Mail, Pencil, Plus, Trash2, X } from "lucide-react";
+import { PhotoAnnotator } from "@/components/PhotoAnnotator";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui";
 import { PdfDownloadButton } from "@/components/documents/PdfDownloadButton";
@@ -370,6 +371,7 @@ function NovaNcModal({
   const [salvando, setSalvando] = useState(false);
   const [erroGeral, setErroGeral] = useState<string | null>(null);
   const [processandoFoto, setProcessandoFoto] = useState(false);
+  const [editandoFoto, setEditandoFoto] = useState(false);
 
   const set = <K extends keyof NaoConformidadeInput>(k: K, v: NaoConformidadeInput[K]) => {
     setForm((f) => ({ ...f, [k]: v }));
@@ -578,10 +580,26 @@ function NovaNcModal({
                 {form.fotoUrl ? (
                   <div className="flex items-start gap-3">
                     <img src={form.fotoUrl} alt="Pré-visualização da foto" className="w-40 h-28 object-cover rounded-xl border border-slate-200" />
-                    <Button variant="secondary" size="sm" onClick={() => set("fotoUrl", null)}>
-                      <Trash2 className="w-3.5 h-3.5" />
-                      Remover foto
-                    </Button>
+                    <div className="flex flex-col gap-2">
+                      <Button variant="secondary" size="sm" onClick={() => setEditandoFoto(true)}>
+                        <Pencil className="w-3.5 h-3.5" />
+                        Editar foto
+                      </Button>
+                      <Button variant="secondary" size="sm" onClick={() => set("fotoUrl", null)}>
+                        <Trash2 className="w-3.5 h-3.5" />
+                        Remover foto
+                      </Button>
+                    </div>
+                    {editandoFoto && (
+                      <PhotoAnnotator
+                        src={form.fotoUrl}
+                        onCancel={() => setEditandoFoto(false)}
+                        onSave={(editada) => {
+                          set("fotoUrl", editada);
+                          setEditandoFoto(false);
+                        }}
+                      />
+                    )}
                   </div>
                 ) : (
                   <label

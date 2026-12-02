@@ -25,7 +25,7 @@ export async function PATCH(request: Request, context: Params) {
 export async function DELETE(_request: Request, context: Params) {
   try {
     const id = await parseId(context);
-    const removed = await deleteTask(id);
+    const removed = await deleteTask(id, undefined, await getSessionUser());
     await recordUserAction({ action: "task_deleted", entity: "task", entityId: id, details: removed ? `“${removed.title}” (${removed.company}) · ${removed.collaborator}` : null });
     return NextResponse.json({ ok: true });
   } catch (error) {

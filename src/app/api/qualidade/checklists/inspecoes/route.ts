@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     const inspecao = await criarInspecao(body, await requireSession());
     // The device may resend the same inspection after a connection failure: keep one entry.
     await recordUserAction({ action: "inspection_created", entity: "inspection", entityId: inspecao.id, details: `${body.modeloNome} (${String(body.dataInspecao).split("-").reverse().join("/")})` }, { collapseMinutes: 60 });
-    return NextResponse.json({ inspecao: { id: inspecao.id } }, { status: 201 });
+    return NextResponse.json({ inspecao: { id: inspecao.id, oportunidades: inspecao.oportunidades } }, { status: 201 });
   } catch (error) {
     return errorResponse(error, "Falha ao salvar a inspeção.", "POST /api/qualidade/checklists/inspecoes");
   }

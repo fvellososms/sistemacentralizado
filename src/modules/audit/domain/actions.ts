@@ -44,6 +44,7 @@ export const AUDIT_ACTIONS = {
   inspection_created: "Inspeção registrada",
   checklist_imported: "Modelo de checklist importado",
   checklist_updated: "Modelo de checklist alterado",
+  comment_deleted: "Comentário excluído",
 } as const;
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS;
@@ -60,6 +61,7 @@ export const AUDIT_ENTITIES = {
   inspection: "Inspeção",
   checklist: "Checklist",
   base: "Base de conhecimento",
+  comment: "Comentário",
 } as const;
 
 export type AuditEntity = keyof typeof AUDIT_ENTITIES;

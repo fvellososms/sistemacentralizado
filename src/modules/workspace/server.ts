@@ -9,3 +9,4 @@ export * from "./application/tasks";
 export * from "./application/reminders";
 export * from "./application/record-tasks";
 export * from "./domain/activity-label";
+export * from "./application/manager-alerts";

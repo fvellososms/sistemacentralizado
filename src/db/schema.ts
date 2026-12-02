@@ -366,6 +366,7 @@ export const naoConformidades = pgTable("nao_conformidades", {
   canceladaMotivo: text("cancelada_motivo"),
   lembretePrazoEm: timestamp("lembrete_prazo_em"),
   lembreteVencidaEm: timestamp("lembrete_vencida_em"),
+  origem: varchar("origem", { length: 40 }).unique(), // registro que gerou a OM: insp:12:3 (inspeção 12, item 3)
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 }, (t) => [index("nao_conformidades_project_data_idx").on(t.projectId, t.dataOcorrencia)]);
@@ -559,3 +560,28 @@ export const workspaceReminders = pgTable("workspace_reminders", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 }, (t) => [index("workspace_reminders_user_date_idx").on(t.userId, t.date)]);
+
+// Comentários em tarefas e oportunidades de melhoria (OM). As menções ficam no texto como @[Nome](u:ID).
+export const comentarios = pgTable("comentarios", {
+  id: serial("id").primaryKey(),
+  entidade: varchar("entidade", { length: 20 }).notNull(), // task, om
+  entidadeId: integer("entidade_id").notNull(),
+  autorId: integer("autor_id"),
+  autorNome: varchar("autor_nome", { length: 255 }).notNull(),
+  texto: text("texto").notNull(),
+  removidoEm: timestamp("removido_em"), // exclusão lógica: a conversa continua legível
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => [index("comentarios_entidade_idx").on(t.entidade, t.entidadeId, t.createdAt)]);
+
+// Avisos exibidos no sino: menções, comentários e alertas para gestores.
+export const notificacoes = pgTable("notificacoes", {
+  id: serial("id").primaryKey(),
+  usuarioId: integer("usuario_id").notNull().references(() => userProfiles.id, { onDelete: "cascade" }),
+  tipo: varchar("tipo", { length: 30 }).notNull(),
+  titulo: varchar("titulo", { length: 180 }).notNull(),
+  texto: text("texto").notNull().default(""),
+  link: varchar("link", { length: 255 }),
+  chave: varchar("chave", { length: 120 }), // resumos: enquanto não lido, o aviso da mesma chave é atualizado, não repetido
+  lidaEm: timestamp("lida_em"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => [index("notificacoes_usuario_idx").on(t.usuarioId, t.lidaEm, t.createdAt)]);

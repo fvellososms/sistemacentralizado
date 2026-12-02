@@ -10,6 +10,7 @@ import { todayInSaoPaulo } from "../domain/activities";
 import { brDate, findPlannedTask, recordTask } from "../domain/record-tasks";
 import { nextRecurringTask, rdoTaskRecord, type Task, type TaskRecord } from "../domain/tasks";
 import { defaultTaskRepository } from "../infrastructure/task-repository";
+import { notifyTaskCompleted } from "./manager-alerts";
 
 type Collaborator = { id: number; name: string };
 
@@ -37,13 +38,14 @@ async function completeOrCreate(origin: string, done: TaskRecord) {
   if (await defaultTaskRepository.findByOrigin(origin)) return;
   const planned = findPlannedTask(await defaultTaskRepository.findMany(), done);
   if (!planned) {
-    await defaultTaskRepository.create(done, origin);
+    await notifyTaskCompleted(await defaultTaskRepository.create(done, origin), { system: true });
     return;
   }
   // Same rule as completing it by hand: a recurring task schedules its next occurrence.
   const next = nextRecurringTask(planned, todayInSaoPaulo());
   if (next) await defaultTaskRepository.create(next);
-  await defaultTaskRepository.update(planned.id, { ...toRecord(planned), stage: "done", recurrence: null }, true, origin);
+  const finished = await defaultTaskRepository.update(planned.id, { ...toRecord(planned), stage: "done", recurrence: null }, true, origin);
+  if (finished) await notifyTaskCompleted(finished, { system: true });
 }
 
 export function registerRdoTask(
@@ -153,7 +155,10 @@ const toRecord = (task: Task): TaskRecord => ({
 export function completeRecordTask(origin: string) {
   return safely(origin, async () => {
     const task = await defaultTaskRepository.findByOrigin(origin);
-    if (task && task.stage !== "done") await defaultTaskRepository.update(task.id, { ...toRecord(task), stage: "done" }, true);
+    if (task && task.stage !== "done") {
+      const finished = await defaultTaskRepository.update(task.id, { ...toRecord(task), stage: "done" }, true);
+      if (finished) await notifyTaskCompleted(finished, { system: true });
+    }
   });
 }
 

@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { RdoDetailModal } from "@/components/RdoDetailModal";
 import { ReminderAlerts } from "@/components/workspace/ReminderAlerts";
+import { QualityIndicators } from "@/components/quality/QualityIndicators";
 import {
   calculateQualityScore,
   calculateComplianceFromCounts,
@@ -411,6 +412,8 @@ export default function DashboardPage() {
             )}
           </div>
         </div>
+
+        <QualityIndicators />
 
         {/* Main grid: chart + side */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

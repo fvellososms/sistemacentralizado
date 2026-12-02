@@ -24,6 +24,11 @@ Este documento estabelece as regras obrigatórias que qualquer agente de IA ou d
    - Não recrie cálculos de Matriz de Risco $3 \times 3$. Use `calcularNivel` de `@/modules/apr`.
    - Não recrie consolidações semanais. Use `calculateRsoSummary` de `@/modules/rso`.
    - Não recrie listas de obras ou perfis padrão. Importe `STATIC_PROJECTS` de `@/modules/projects` e `DEFAULT_PROFILE` de `@/modules/users`.
+   - Não recrie indicadores de conformidade, itens reprovados, última inspeção ou OMs por obra. Use as funções de `@/modules/quality` (`domain/indicators.ts`).
+   - Não recrie regras de menção (`@[Nome](u:ID)`) nem de comentários. Use `@/modules/comments`. Avisos no sino passam por `notify` de `@/modules/notifications/server`.
+   - Novos avisos no sino: crie o `buildXxx` puro em `@/modules/notifications` (`domain/triggers.ts`, com teste) e chame `notify` no ponto do evento, sem nunca bloquear a ação. Gestores são os administradores ativos (`listManagerIds`). Avisos lidos há mais de 60 dias são apagados pelo cron.
+   - Não recrie a geometria do editor de fotos. Use `@/shared/photos/annotation`.
+   - **OM e NC são conceitos diferentes.** O que o sistema registra hoje é OM (Oportunidade de Melhoria); a promoção de OM não resolvida a NC ainda não existe. Não trate os dois como sinônimos em telas, e-mails ou textos.
 
 5. **Integridade do Banco de Dados:**
    - O banco de dados é um PostgreSQL único gerenciado pelo Drizzle ORM (`src/db/`).

@@ -1,6 +1,7 @@
 import { AppError } from "@/shared/errors/AppError";
 import { DATABASE_UNAVAILABLE_MESSAGE, isDatabaseUnavailableError } from "@/shared/errors/database-errors";
 import { burnPasswordCheck, hashPassword, isPasswordHash, verifyPassword } from "@/shared/security/password";
+import { notifyUserLocked } from "./user-notices";
 import { recordAudit } from "@/modules/audit/server";
 import { isBootstrapAdmin, isLocked, legacyPasswordDecision, minutesUntilUnlock, registerFailedLogin } from "../domain/access";
 import { LOGIN_IP_RULES } from "../domain/rate-limit";
@@ -68,6 +69,7 @@ export async function authenticateUser(
     await repo.update(user.id, next);
     if (next.lockedUntil) {
       await recordAudit({ actorId: user.id, actorName: user.name, action: "login_locked", entity: "user", entityId: user.id });
+      await notifyUserLocked(user);
       throw new AppError(
         "Muitas tentativas incorretas. A conta foi bloqueada por 15 minutos.",
         423,

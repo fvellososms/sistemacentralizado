@@ -4,6 +4,8 @@ import { recordAudit } from "@/modules/audit/server";
 import { isDelegation, nextRecurringTask, normalizeTask, validateTask, type TaskInput } from "../domain/tasks";
 import { todayInSaoPaulo } from "../domain/activities";
 import { defaultTaskRepository, type TaskRepository } from "../infrastructure/task-repository";
+import { notifyTaskAssigned, notifyTaskChanged, notifyTaskCompleted, notifyTaskDeleted } from "./manager-alerts";
+import { detectTaskChanges } from "@/modules/notifications/domain/triggers";
 
 export async function listTasks(repo: TaskRepository = defaultTaskRepository) {
   return repo.findMany();
@@ -20,6 +22,7 @@ async function prepare(input: Partial<TaskInput>) {
 export interface TaskActor {
   id: number;
   name: string;
+  accessLevel?: string;
 }
 
 export async function createTask(input: Partial<TaskInput>, repo: TaskRepository = defaultTaskRepository, actor?: TaskActor | null) {
@@ -34,6 +37,7 @@ export async function createTask(input: Partial<TaskInput>, repo: TaskRepository
       details: `“${created.title}” (${created.company}) · ${actor.name} → ${created.collaborator}`,
     });
   }
+  if (actor) await notifyTaskAssigned(created, actor);
   return created;
 }
 
@@ -52,6 +56,13 @@ export async function updateTask(id: number, input: Partial<TaskInput>, repo: Ta
   }
   const updated = await repo.update(id, data, data.stage !== existing.stage);
   if (!updated) throw AppError.internal("Não foi possível atualizar a tarefa.");
+  if (existing.stage !== "done" && updated.stage === "done") {
+    await notifyTaskCompleted(updated, { by: actor ?? null });
+  }
+  if (actor) {
+    if (updated.collaboratorId && updated.collaboratorId !== existing.collaboratorId) await notifyTaskAssigned(updated, actor);
+    await notifyTaskChanged(updated, detectTaskChanges(existing, updated), actor);
+  }
   if (actor && updated.collaboratorId && isDelegation(actor.id, existing.collaboratorId, updated.collaboratorId)) {
     await recordAudit({
       actorId: actor.id,
@@ -65,8 +76,9 @@ export async function updateTask(id: number, input: Partial<TaskInput>, repo: Ta
   return updated;
 }
 
-export async function deleteTask(id: number, repo: TaskRepository = defaultTaskRepository) {
+export async function deleteTask(id: number, repo: TaskRepository = defaultTaskRepository, actor?: TaskActor | null) {
   const existing = await repo.findById(id);
   if (!(await repo.delete(id))) throw AppError.notFound("Tarefa não encontrada.");
+  if (existing && actor) await notifyTaskDeleted(existing, actor);
   return existing;
 }

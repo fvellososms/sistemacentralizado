@@ -1,6 +1,7 @@
 import { AppError } from "@/shared/errors/AppError";
 import { withDatabase } from "@/shared/errors/with-database";
 import { generateTemporaryPassword, hashPassword } from "@/shared/security/password";
+import { notifyUserAccount } from "./user-notices";
 import { recordAudit } from "@/modules/audit/server";
 import { ACCESS_LEVELS, isBootstrapAdmin, isLocked, resolveAccessLevel, validateUserAccount, type UserAccountInput } from "../domain/access";
 import { normalizeEmail } from "../domain/rules";
@@ -88,6 +89,7 @@ export async function createUser(
       entityId: row.id,
       details: `${row.name} <${row.email}> · ${ACCESS_LEVELS[input.accessLevel!]}`,
     });
+    await notifyUserAccount("criado", row, admin);
     return { user: toAdminView(row), temporaryPassword };
   });
 }
@@ -137,6 +139,7 @@ export async function updateUser(
 
     const action = active !== row.active ? (active ? "user_activated" : "user_deactivated") : "user_updated";
     await recordAudit({ ...actorOf(admin), action, entity: "user", entityId: id, details: `${updated.name} <${updated.email}>` });
+    if (action === "user_deactivated") await notifyUserAccount("desativado", updated, admin);
     return toAdminView(updated);
   });
 }

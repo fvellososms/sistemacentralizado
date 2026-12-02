@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { telaUsaObraAtiva } from "@/shared/navigation/obra-scope";
 import { UserAvatar } from "./UserAvatar";
+import { NotificationBell } from "./notifications/NotificationBell";
 import {
   Building2,
   Calendar,
@@ -77,6 +78,7 @@ export function TopHeader() {
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            <NotificationBell />
             {hasLocalDraft && (
               <button
                 onClick={() => openCreateModal()}
@@ -140,6 +142,7 @@ export function TopHeader() {
 
           {/* Right actions */}
           <div className="flex items-center gap-2">
+            <NotificationBell />
             {hasLocalDraft && (
               <button
                 onClick={() => openCreateModal()}

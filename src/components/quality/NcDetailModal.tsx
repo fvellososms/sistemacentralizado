@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Camera, CheckCircle2, ChevronDown, Clock3, Plus, Send, Trash2, X } from "lucide-react";
+import { Camera, CheckCircle2, ChevronDown, Clock3, Pencil, Plus, Send, Trash2, X } from "lucide-react";
+import { PhotoAnnotator } from "@/components/PhotoAnnotator";
+import { CommentsPanel } from "@/components/comments/CommentsPanel";
 import { Button } from "@/components/ui";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { useApp } from "@/context/AppContext";
@@ -344,6 +346,8 @@ export function NcDetailModal({
                   </ol>
                 )}
               </Secao>
+
+              <CommentsPanel entity="om" id={nc.id} />
             </>
           )}
         </div>
@@ -464,6 +468,7 @@ function AcaoCard({
   const [aberto, setAberto] = useState(false);
   const [evidencia, setEvidencia] = useState("");
   const [foto, setFoto] = useState<string | null>(null);
+  const [editandoFoto, setEditandoFoto] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const hoje = hojeIso();
   const atrasada = acao.status === "pendente" && acao.quando < hoje;
@@ -519,7 +524,18 @@ function AcaoCard({
               <>
                 {/* eslint-disable-next-line @next/next/no-img-element -- local preview */}
                 <img src={foto} alt="Pré-visualização da evidência" className="w-20 h-14 object-cover rounded-lg border border-slate-200" />
+                <Button variant="ghost" size="sm" onClick={() => setEditandoFoto(true)}><Pencil className="w-3.5 h-3.5" />Editar foto</Button>
                 <Button variant="ghost" size="sm" onClick={() => setFoto(null)}><Trash2 className="w-3.5 h-3.5" />Remover foto</Button>
+                {editandoFoto && (
+                  <PhotoAnnotator
+                    src={foto}
+                    onCancel={() => setEditandoFoto(false)}
+                    onSave={(editada) => {
+                      setFoto(editada);
+                      setEditandoFoto(false);
+                    }}
+                  />
+                )}
               </>
             ) : (
               <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-dashed border-slate-300 text-[12.5px] font-medium text-slate-700 cursor-pointer hover:bg-slate-50">

@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Camera, CheckCircle2, Trash2 } from "lucide-react";
+import { Camera, CheckCircle2, Pencil, Trash2 } from "lucide-react";
+import { PhotoAnnotator } from "@/components/PhotoAnnotator";
 import { Button } from "@/components/ui";
 import { useApp } from "@/context/AppContext";
 import { comprimirFoto } from "@/components/quality/compress-photo";
@@ -54,6 +55,7 @@ export function VisitFormModal({
   }));
   // undefined = photos of an existing visit not loaded yet (they are kept as they are)
   const [photos, setPhotos] = useState<string[] | undefined>(visit && visit.photoCount > 0 ? undefined : []);
+  const [editingPhoto, setEditingPhoto] = useState<number | null>(null);
   const [errors, setErrors] = useState<ActivityErrors>({});
   const [saving, setSaving] = useState(false);
   const [processing, setProcessing] = useState(false);
@@ -232,6 +234,10 @@ export function VisitFormModal({
                 <div key={i} className="relative">
                   {/* eslint-disable-next-line @next/next/no-img-element -- local data URL preview */}
                   <img src={src} alt={`Foto ${i + 1} da visita`} className="w-24 h-20 object-cover rounded-xl border border-slate-200" />
+                  <button type="button" aria-label={`Editar foto ${i + 1}`} onClick={() => setEditingPhoto(i)} className="absolute bottom-1 left-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white/90 text-slate-700 text-[10.5px] font-semibold">
+                    <Pencil className="w-3 h-3" />
+                    Editar
+                  </button>
                   <button type="button" aria-label={`Remover foto ${i + 1}`} onClick={() => setPhotos(photos.filter((_, j) => j !== i))} className="absolute -top-1.5 -right-1.5 p-1 rounded-full bg-white border border-slate-200 text-slate-500 hover:text-red-600 shadow-sm">
                     <Trash2 className="w-3 h-3" />
                   </button>
@@ -247,6 +253,16 @@ export function VisitFormModal({
             </div>
           )}
           {error("photos")}
+          {editingPhoto !== null && photos?.[editingPhoto] && (
+            <PhotoAnnotator
+              src={photos[editingPhoto]}
+              onCancel={() => setEditingPhoto(null)}
+              onSave={(edited) => {
+                setPhotos((list) => list?.map((p, j) => (j === editingPhoto ? edited : p)));
+                setEditingPhoto(null);
+              }}
+            />
+          )}
         </div>
       </div>
     </ModalShell>

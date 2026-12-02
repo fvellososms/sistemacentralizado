@@ -1,9 +1,10 @@
 "use client";
 
 import React, { memo, useCallback, useEffect, useState } from "react";
-import { Camera, CheckCircle2, History, Trash2, X } from "lucide-react";
+import { Camera, CheckCircle2, History, Pencil, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui";
 import { comprimirFoto } from "@/components/quality/compress-photo";
+import { PhotoAnnotator } from "@/components/PhotoAnnotator";
 import { downloadPdf } from "@/components/documents/PdfDownloadButton";
 import { Panel, inputClass, labelClass, readApiError, useFetched } from "@/components/workspace/shared";
 import {
@@ -152,6 +153,7 @@ export function ChecklistForm({
   const [campos, setCampos] = useState<Campos>(() => rascunhoInicial?.campos ?? { ...CAMPOS_VAZIOS, inspetor: inspetorPadrao, dataInspecao: hojeIso() });
   const [respostas, setRespostas] = useState<Record<string, RespostaItem>>(rascunhoInicial?.respostas ?? {});
   const [fotos, setFotos] = useState<string[]>([]);
+  const [editandoFoto, setEditandoFoto] = useState<number | null>(null);
   const [assinaturaTecnico, setAssinaturaTecnico] = useState<string | null>(null);
   const [assinaturaOperador, setAssinaturaOperador] = useState<string | null>(null);
   const [salvando, setSalvando] = useState<string | null>(null);
@@ -232,6 +234,7 @@ export function ChecklistForm({
       const res = await fetch("/api/qualidade/checklists/inspecoes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(dados) });
       if (!res.ok) throw new Error(await readApiError(res, "Não foi possível salvar a inspeção."));
       const { inspecao } = await res.json();
+      const oportunidades: number = inspecao.oportunidades ?? 0;
 
       for (let i = 0; i < fotos.length; i++) {
         setSalvando(`Enviando foto ${i + 1} de ${fotos.length}…`);
@@ -251,7 +254,7 @@ export function ChecklistForm({
       } catch {
         // nothing to clean
       }
-      onSalvo("Inspeção salva e PDF gerado.");
+      onSalvo(oportunidades > 0 ? `Inspeção salva e PDF gerado. ${oportunidades === 1 ? "1 OM foi aberta" : `${oportunidades} OMs foram abertas`} pelos itens não conformes.` : "Inspeção salva e PDF gerado.");
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não foi possível salvar a inspeção.");
     } finally {
@@ -337,6 +340,10 @@ export function ChecklistForm({
               <div key={i} className="relative">
                 {/* eslint-disable-next-line @next/next/no-img-element -- local preview (data URL) */}
                 <img src={foto} alt={`Foto ${i + 1}`} className="w-full h-28 object-cover rounded-xl border border-slate-200" />
+                <button type="button" aria-label={`Editar foto ${i + 1}`} onClick={() => setEditandoFoto(i)} className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/90 text-slate-700 text-[11.5px] font-semibold">
+                  <Pencil className="w-3.5 h-3.5" />
+                  Editar
+                </button>
                 <button type="button" aria-label={`Remover foto ${i + 1}`} onClick={() => setFotos((l) => l.filter((_, n) => n !== i))} className="absolute top-1.5 right-1.5 p-1 rounded-lg bg-white/90 text-slate-700">
                   <X className="w-4 h-4" />
                 </button>
@@ -361,6 +368,18 @@ export function ChecklistForm({
           </div>
         </div>
       </Panel>
+
+      {editandoFoto !== null && fotos[editandoFoto] && (
+        <PhotoAnnotator
+          src={fotos[editandoFoto]}
+          quality={FOTO_QUALIDADE}
+          onCancel={() => setEditandoFoto(null)}
+          onSave={(editada) => {
+            setFotos((l) => l.map((f, n) => (n === editandoFoto ? editada : f)));
+            setEditandoFoto(null);
+          }}
+        />
+      )}
 
       <Panel title="Assinaturas">
         <div className="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-2 gap-6">

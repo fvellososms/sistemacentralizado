@@ -154,6 +154,18 @@ erDiagram
 - **RF20 — Fluxo de Aprovação e Reprovação de APR:** Permitir que usuários com perfil `aprovador` aprovem ou reprovem (com motivo obrigatório) APRs no status `aguardando_aprovacao` ([`/api/apr/[id]/acao`](file:///home/pedro/Documentos/Documentos/siteRDO/src/app/api/apr/[id]/acao/route.ts)).
 - **RF21 — Gestão da Base de Conhecimento SST e Curadoria de Buscas:** Permitir exclusivamente ao perfil `admin_sst` ([`BaseConhecimento.tsx`](file:///home/pedro/Documentos/Documentos/siteRDO/src/components/apr/BaseConhecimento.tsx) e [`/api/base`](file:///home/pedro/Documentos/Documentos/siteRDO/src/app/api/base/route.ts)) cadastrar/editar atividades, sinônimos de busca, riscos, vínculos com NRs e medidas de controle, além de revisar logs de buscas insatisfatórias (`busca_log`) convertendo termos reais buscados pelos usuários em novos sinônimos indexados.
 
+
+### Módulo 2.1: Qualidade, Notificações e Colaboração
+- **RF08.1 — OM automática por item reprovado:** ao salvar uma inspeção de checklist, cada item "Não conforme" gera uma Oportunidade de Melhoria (OM) SST de grau médio com prazo de 7 dias, sem duplicar se a inspeção for reenviada. O responsável é avisado no sino.
+- **RF08.2 — Indicadores de qualidade no Dashboard:** conformidade por obra, evolução mensal (3, 6 ou 12 meses), itens que mais reprovam, OMs por obra e data da última inspeção de cada obra, com filtro por obra.
+- **RF08.3 — Edição de fotos:** marcar a foto antes de salvar (caneta, seta, retângulo, círculo, texto), nos checklists, RDO, visitas e OMs.
+- **RF08.4 — Comentários e menções:** comentar tarefas e OMs e mencionar pessoas com `@`; os mencionados e o responsável são avisados.
+- **RF08.5 — Notificações:** sino no cabeçalho com avisos não lidos, menções, comentários e OMs geradas.
+- **RF08.6 — Avisos aos gestores (todos os administradores ativos):** tarefa concluída por colaborador ou pelo sistema; tarefa com prazo alterado ou reaberta; tarefas fora do prazo ou paradas há 7 dias; colaborador há 7 dias ou mais sem tarefa nova; obra sem inspeção há mais de 30 dias; conformidade abaixo da meta de 90%; item que reprovou 3 vezes ou mais no mês; APR enviada para aprovação; usuário bloqueado, criado ou desativado; resumo semanal às sextas-feiras.
+- **RF08.7 — Avisos pessoais:** tarefa criada ou delegada para o usuário, tarefa excluída por outra pessoa, tarefas vencendo hoje ou amanhã, OM encerrada, reaberta ou prorrogada (para quem a registrou), APR aprovada ou reprovada (para o autor) e lembrete do calendário na hora marcada.
+- **RF08.8 — Retenção de avisos:** avisos lidos há mais de 60 dias são apagados automaticamente; os não lidos são mantidos. O sino informa essa regra.
+- **Observação:** OM e NC são conceitos distintos. A promoção de uma OM não resolvida a NC ainda não está especificada nem implementada.
+
 ---
 
 ## 4. Requisitos Não Funcionais (RNF)

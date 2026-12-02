@@ -24,6 +24,8 @@ import {
 } from "@/modules/rdo";
 import { PhotoNcSelect } from "./PhotoNcSelect";
 import { comprimirFoto } from "./quality/compress-photo";
+import { PhotoAnnotator } from "./PhotoAnnotator";
+import { Pencil as PencilIcon } from "lucide-react";
 
 interface RdoModalProps {
   isOpen: boolean;
@@ -165,6 +167,7 @@ export function RdoModal({
   const [occurrences, setOccurrences] = useState<OccurrenceItem[]>([]);
   const [observations, setObservations] = useState("");
   const [photos, setPhotos] = useState<PhotoItem[]>([]);
+  const [editingPhoto, setEditingPhoto] = useState<number | null>(null);
 
   const DRAFT_KEY = RDO_DRAFT_KEY;
   // The autosave effect runs in the same commit as the load effect, before the loaded
@@ -1240,6 +1243,14 @@ export function RdoModal({
                           <span className="text-[11px] font-semibold text-slate-700">Foto #{idx + 1}</span>
                           <button
                             type="button"
+                            onClick={() => setEditingPhoto(idx)}
+                            className="ml-auto mr-3 text-slate-500 hover:text-slate-900 text-[11px] flex items-center gap-1 transition"
+                          >
+                            <PencilIcon className="w-3.5 h-3.5" />
+                            Editar foto
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => setPhotos(photos.filter((_, i) => i !== idx))}
                             className="text-slate-400 hover:text-red-600 text-[11px] flex items-center gap-1 transition"
                           >
@@ -1417,6 +1428,16 @@ export function RdoModal({
             </div>
           </div>
         </div>
+      )}
+      {editingPhoto !== null && photos[editingPhoto] && (
+        <PhotoAnnotator
+          src={photos[editingPhoto].photoUrl}
+          onCancel={() => setEditingPhoto(null)}
+          onSave={(photoUrl) => {
+            setPhotos((prev) => prev.map((p, i) => (i === editingPhoto ? { ...p, photoUrl } : p)));
+            setEditingPhoto(null);
+          }}
+        />
       )}
     </div>
   );
