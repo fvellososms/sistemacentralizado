@@ -65,6 +65,16 @@ export const checklistRepository = {
     });
   },
 
+  /** Creates a new template only: returns null when the name is already taken (never overwrites). */
+  async criarModelo(nome: string, itens: ChecklistItem[]): Promise<ModeloResumo | null> {
+    return db.transaction(async (tx) => {
+      const [modelo] = await tx.insert(checklistModelos).values({ nome }).onConflictDoNothing({ target: checklistModelos.nome }).returning();
+      if (!modelo) return null;
+      await tx.insert(checklistModeloItens).values(itens.map((item, i) => ({ modeloId: modelo.id, ordem: i + 1, ...item })));
+      return { id: modelo.id, nome: modelo.nome, ativo: modelo.ativo, totalItens: itens.length };
+    });
+  },
+
   async definirAtivo(id: number, ativo: boolean): Promise<boolean> {
     const linhas = await db.update(checklistModelos).set({ ativo, atualizadoEm: new Date() }).where(eq(checklistModelos.id, id)).returning({ id: checklistModelos.id });
     return linhas.length > 0;

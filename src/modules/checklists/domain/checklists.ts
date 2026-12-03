@@ -177,3 +177,20 @@ export function validateInspecao(input: Partial<InspecaoInput>): string | null {
   }
   return null;
 }
+
+/**
+ * Checks a template typed or pasted in the admin screen, with the same rules as the CSV import.
+ * `nome` may come with or without ".csv"; the result is what the screen shows before saving.
+ */
+export function validarModeloCsv(nome: string, csv: string): { erro: string | null; itens: ChecklistItem[] } {
+  if (/[\\/]/.test(nome)) return { erro: "O nome não pode ter barras.", itens: [] };
+  const titulo = nomeDoModelo(nome);
+  if (!titulo) return { erro: "Informe o nome do checklist.", itens: [] };
+  if (titulo.length > 255) return { erro: "O nome deve ter até 255 caracteres.", itens: [] };
+  if (!csv.trim()) return { erro: "Cole as perguntas do checklist.", itens: [] };
+  if (new TextEncoder().encode(csv).length > CHECKLIST_CSV_MAX_BYTES) return { erro: "O conteúdo deve ter até 256 KB.", itens: [] };
+  const itens = parseChecklistCsv(csv);
+  if (!itens.length) return { erro: "Não encontrei perguntas. Escreva uma pergunta por linha, a partir da segunda linha.", itens };
+  if (itens.length > CHECKLIST_ITENS_MAX) return { erro: `O checklist pode ter no máximo ${CHECKLIST_ITENS_MAX} perguntas.`, itens };
+  return { erro: null, itens };
+}

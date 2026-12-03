@@ -347,3 +347,37 @@ export function buildWeeklySummaryNotices(summary: WeeklySummary, managerIds: re
     unica: true,
   }));
 }
+
+// --- system news (CHANGELOG) ----------------------------------------------------------------------------
+
+/**
+ * Releases dated before this day were published before the bell announced them, so they are not sent
+ * (otherwise everyone would get the whole history at once). Releases published from here on are.
+ */
+export const NOVIDADES_A_PARTIR = "2026-12-03";
+
+export interface ReleaseForNotice {
+  data: string | null;
+  nome?: string | null;
+  naoLancado: boolean;
+  secoes: readonly { titulo: string; itens: readonly string[] }[];
+}
+
+/** One notice per published release for each person; created only once (read or not). */
+export function buildNovidadeNotices(userId: number, versoes: readonly ReleaseForNotice[]): NoticeDraft[] {
+  return versoes
+    .filter((v): v is ReleaseForNotice & { data: string } => v.data !== null && !v.naoLancado && v.data >= NOVIDADES_A_PARTIR)
+    .map((v) => {
+      const itens = v.secoes.flatMap((s) => s.itens);
+      return {
+        usuarioId: userId,
+        tipo: "novidade",
+        titulo: v.nome ? `Nova versão: ${v.nome}` : `Novidades de ${brDate(v.data)}`,
+        texto: `Há ${plural(itens.length, "novidade", "novidades")} nesta atualização. Toque para ver.`,
+        link: "/dashboard/novidades",
+        chave: `novidade:${v.data}`,
+        unica: true,
+      };
+    });
+}
+

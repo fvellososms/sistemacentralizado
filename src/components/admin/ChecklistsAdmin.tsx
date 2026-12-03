@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
-import { Power, Upload } from "lucide-react";
+import { PenLine, Power, Upload } from "lucide-react";
 import { Button } from "@/components/ui";
 import { CHECKLIST_CSV_MAX_BYTES } from "@/modules/checklists";
 import { EmptyPanel, Notice, Panel, readApiError, useFetched, type NoticeState } from "@/components/workspace/shared";
 import { AdminShell, Pill, sendJson } from "./AdminShell";
+import { ChecklistEditor } from "./ChecklistEditor";
 
 interface Modelo {
   id: number;
@@ -27,6 +28,7 @@ export function ChecklistsAdmin() {
   const [importando, setImportando] = useState(false);
   const [alterando, setAlterando] = useState<number | null>(null);
   const [aviso, setAviso] = useState<NoticeState>(null);
+  const [criando, setCriando] = useState(false);
 
   const importar = async (arquivos: FileList | null) => {
     if (!arquivos?.length) return;
@@ -64,6 +66,11 @@ export function ChecklistsAdmin() {
       title="Checklists de equipamentos"
       description="Modelos usados nas inspeções. Importar um arquivo com o mesmo nome atualiza as perguntas; inspeções já feitas não mudam."
       actions={
+        <div className="flex items-center gap-2">
+        <Button variant="secondary" onClick={() => setCriando((v) => !v)}>
+          <PenLine className="w-4 h-4" />
+          {criando ? "Fechar" : "Novo checklist"}
+        </Button>
         <label className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-[13px] font-medium bg-slate-900 text-white cursor-pointer ${importando ? "opacity-60 pointer-events-none" : ""}`}>
           <Upload className="w-4 h-4" />
           {importando ? "Importando…" : "Importar CSV"}
@@ -78,9 +85,11 @@ export function ChecklistsAdmin() {
             }}
           />
         </label>
+        </div>
       }
     >
       <Notice notice={aviso} onClose={() => setAviso(null)} />
+      {criando && <div className="mb-4"><ChecklistEditor endpoint="/api/admin/checklists" onSaved={reload} /></div>}
       <Panel title="Modelos cadastrados" description={`${modelos.filter((m) => m.ativo).length} ativo(s) de ${modelos.length}`}>
         {loading ? (
           <div className="p-10 text-center text-[13px] text-slate-500">Carregando checklists…</div>

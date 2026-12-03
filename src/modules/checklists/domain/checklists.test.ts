@@ -8,6 +8,7 @@ import {
   logoSlug,
   nomeDoModelo,
   parseChecklistCsv,
+  validarModeloCsv,
   validateInspecao,
   type InspecaoInput,
 } from "./checklists.ts";
@@ -106,5 +107,27 @@ describe("Inspection validation", () => {
   it("accepts only PNG signatures", () => {
     assert.equal(validateInspecao({ ...valida, assinaturaTecnico: "data:image/png;base64,iVBORw0KGgo=" }), null);
     assert.ok(validateInspecao({ ...valida, assinaturaTecnico: "data:text/html;base64,PGI+" }));
+  });
+});
+
+describe("Validação do checklist colado na tela", () => {
+  it("aceita nome com ou sem .csv e devolve as perguntas", () => {
+    const csv = "Título\tIcone\nCabo íntegro?\t01_capacete.svg\nChave isolada?\t\n";
+    const a = validarModeloCsv("Furadeira.csv", csv);
+    assert.equal(a.erro, null);
+    assert.deepEqual(a.itens, [{ pergunta: "Cabo íntegro?", icone: "01_capacete.svg" }, { pergunta: "Chave isolada?", icone: null }]);
+    assert.equal(validarModeloCsv("Furadeira", csv).erro, null);
+  });
+
+  it("recusa nome vazio, com barra e conteúdo vazio", () => {
+    assert.match(validarModeloCsv("  ", "T\nP").erro ?? "", /nome/);
+    assert.match(validarModeloCsv("a/b", "T\nP").erro ?? "", /barras/);
+    assert.match(validarModeloCsv("X", "   \n ").erro ?? "", /Cole/);
+  });
+
+  it("recusa conteúdo sem perguntas e com perguntas demais", () => {
+    assert.match(validarModeloCsv("X", "Título\n\n").erro ?? "", /perguntas/);
+    const muitas = ["T", ...Array.from({ length: CHECKLIST_ITENS_MAX + 1 }, (_, i) => `P${i}`)].join("\n");
+    assert.match(validarModeloCsv("X", muitas).erro ?? "", /máximo/);
   });
 });

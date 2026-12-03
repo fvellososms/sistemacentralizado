@@ -80,4 +80,5 @@ Antes de entregar qualquer alteração:
 - [ ] Nenhuma rota pública ou contrato de API foi quebrado.
 - [ ] Nenhuma regra de negócio ficou solta dentro de componentes visuais.
 - [ ] O comportamento do usuário final foi 100% preservado.
+- [ ] `CHANGELOG.md` atualizado na seção "Não lançado" quando a mudança aparece para o usuário (nova tela, regra, correção ou migração). Escreva em linguagem simples, para leigos; detalhes técnicos (migrações, bibliotecas, hashes) vão na seção "Técnico", que não aparece no sistema.
 

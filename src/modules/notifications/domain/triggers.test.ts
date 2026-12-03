@@ -2,11 +2,13 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   INSPECTION_ALERT_DAYS,
+  NOVIDADES_A_PARTIR,
   buildAprDecidedNotice,
   buildAprSubmittedNotices,
   buildDueSoonNotices,
   buildInspectionOverdueNotices,
   buildLowComplianceNotices,
+  buildNovidadeNotices,
   buildOmEventNotice,
   buildRecurringFailureNotices,
   buildReminderNotice,
@@ -252,3 +254,38 @@ describe("resumo semanal", () => {
     assert.match(notices[0].titulo, /30\/11\/2026/);
   });
 });
+
+describe("avisos de novidades do sistema", () => {
+  const versao = (data: string | null, itens: string[] = ["Mudança A", "Mudança B"], naoLancado = false) => ({
+    data,
+    naoLancado,
+    secoes: [{ titulo: "Adicionado", itens }],
+  });
+
+  it("avisa cada versão publicada, uma vez, com a data e as primeiras mudanças", () => {
+    const [aviso] = buildNovidadeNotices(7, [versao("2026-12-05", ["Um", "Dois", "Três", "Quatro"])]);
+    assert.equal(aviso.usuarioId, 7);
+    assert.equal(aviso.tipo, "novidade");
+    assert.equal(aviso.titulo, "Novidades de 05/12/2026");
+    const comNome = buildNovidadeNotices(7, [{ ...versao("2026-12-05"), nome: "Versão Azul" }]);
+    assert.equal(comNome[0].titulo, "Nova versão: Versão Azul");
+    assert.equal(aviso.texto, "Há 4 novidades nesta atualização. Toque para ver.");
+    assert.equal(aviso.link, "/dashboard/novidades");
+    assert.equal(aviso.chave, "novidade:2026-12-05");
+    assert.equal(aviso.unica, true);
+  });
+
+  it("não avisa o que ainda não foi publicado nem versões anteriores ao início", () => {
+    const drafts = buildNovidadeNotices(1, [
+      versao(null, ["Em obras"], true),
+      versao("2026-11-26"),
+      versao(NOVIDADES_A_PARTIR, ["Primeira"]),
+    ]);
+    assert.deepEqual(drafts.map((d) => d.chave), [`novidade:${NOVIDADES_A_PARTIR}`]);
+  });
+
+  it("sem versões, nada a avisar", () => {
+    assert.deepEqual(buildNovidadeNotices(1, []), []);
+  });
+});
+
