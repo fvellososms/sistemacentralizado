@@ -12,6 +12,7 @@ import {
   isIconeValido,
   nomeDoModelo,
   parseChecklistCsv,
+  validarModeloCsv,
   validateInspecao,
   type InspecaoInput,
 } from "../domain/checklists";
@@ -40,6 +41,19 @@ export async function importarModelo(body: { arquivo?: unknown; csv?: unknown })
   if (!itens.length) throw new AppError(`${nome}: o arquivo não tem perguntas.`, 422, "CSV_INVALIDO");
   if (itens.length > CHECKLIST_ITENS_MAX) throw new AppError(`${nome}: máximo de ${CHECKLIST_ITENS_MAX} perguntas.`, 422, "CSV_INVALIDO");
   return withDatabase(() => repo.salvarModelo(nome, itens));
+}
+
+/**
+ * Any signed-in user can add a template, but only a new one: a name already in use is refused, so only an
+ * administrator (who can replace it on the admin screen) changes a template that others are already using.
+ */
+export async function criarModeloPeloUsuario(body: { arquivo?: unknown; csv?: unknown }) {
+  if (typeof body.arquivo !== "string" || typeof body.csv !== "string") throw AppError.badRequest("Envie o nome e as perguntas do checklist.");
+  const { erro, itens } = validarModeloCsv(body.arquivo, body.csv);
+  if (erro) throw new AppError(erro, 422, "CSV_INVALIDO");
+  const modelo = await withDatabase(() => repo.criarModelo(nomeDoModelo(body.arquivo as string), itens));
+  if (!modelo) throw new AppError("Já existe um checklist com este nome. Peça a um administrador para atualizá-lo.", 409, "MODELO_EXISTE");
+  return modelo;
 }
 
 export async function definirModeloAtivo(id: number, ativo: unknown) {

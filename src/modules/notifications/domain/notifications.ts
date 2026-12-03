@@ -25,6 +25,7 @@ export const NOTIFICATION_TYPES = {
   resumo_semanal: "Resumo semanal",
   tarefas_atrasadas: "Tarefas atrasadas",
   sem_tarefas: "Sem tarefas no quadro",
+  novidade: "Novidade do sistema",
 } as const;
 
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;

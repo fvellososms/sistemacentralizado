@@ -14,6 +14,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The "Novidades" API reads CHANGELOG.md at runtime, so the file must be deployed with the route.
+  outputFileTracingIncludes: { "/api/novidades": ["./CHANGELOG.md"] },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

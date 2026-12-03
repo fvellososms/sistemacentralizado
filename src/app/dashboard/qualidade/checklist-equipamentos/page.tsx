@@ -3,10 +3,11 @@
 import React, { Suspense, useCallback, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Plus, Wrench } from "lucide-react";
+import { ArrowLeft, PenLine, Plus, Wrench } from "lucide-react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui";
 import { ChecklistForm } from "@/components/checklists/ChecklistForm";
+import { ChecklistEditor } from "@/components/admin/ChecklistEditor";
 import { PdfDownloadButton } from "@/components/documents/PdfDownloadButton";
 import { EmptyPanel, Notice, Panel, readApiError, useFetched, type NoticeState } from "@/components/workspace/shared";
 import { useApp } from "@/context/AppContext";
@@ -43,6 +44,7 @@ function ChecklistConteudo({ abrirNova }: { abrirNova: boolean }) {
   const projectId = activeProject?.id;
   const [preenchendo, setPreenchendo] = useState(abrirNova);
   const [aviso, setAviso] = useState<NoticeState>(null);
+  const [criandoModelo, setCriandoModelo] = useState(false);
 
   const carregar = useCallback(async (): Promise<InspecaoResumo[]> => {
     if (!projectId) return SEM_INSPECOES;
@@ -72,14 +74,22 @@ function ChecklistConteudo({ abrirNova }: { abrirNova: boolean }) {
             </p>
           </div>
           {!preenchendo && (
-            <Button onClick={() => setPreenchendo(true)} disabled={!activeProject}>
-              <Plus className="w-4 h-4" />
-              Nova inspeção
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="secondary" onClick={() => setCriandoModelo((v) => !v)}>
+                <PenLine className="w-4 h-4" />
+                {criandoModelo ? "Fechar" : "Novo checklist"}
+              </Button>
+              <Button onClick={() => setPreenchendo(true)} disabled={!activeProject}>
+                <Plus className="w-4 h-4" />
+                Nova inspeção
+              </Button>
+            </div>
           )}
         </div>
 
         <Notice notice={aviso} onClose={() => setAviso(null)} />
+
+        {criandoModelo && !preenchendo && <ChecklistEditor endpoint="/api/qualidade/checklists/modelos" />}
 
         {preenchendo && activeProject ? (
           <ChecklistForm

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { listMyNotices, markMyNoticesRead } from "@/modules/notifications/server";
+import { listMyNotices, markMyNoticesRead, syncNovidades } from "@/modules/notifications/server";
 import { requireSession } from "@/modules/users/server";
 import { syncDueReminders } from "@/modules/workspace/server";
 import { errorResponse } from "@/shared/http/route-error";
@@ -10,6 +10,7 @@ export async function GET() {
   try {
     const user = await requireSession();
     await syncDueReminders(user.id); // reminders whose time has come become notices here
+    await syncNovidades(user.id); // releases published since the last visit become notices here
     return NextResponse.json(await listMyNotices(user.id));
   } catch (error) {
     return errorResponse(error, "Falha ao carregar as notificações.", "GET /api/notificacoes");
