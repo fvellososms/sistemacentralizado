@@ -11,8 +11,11 @@ Escreva em linguagem simples: frases curtas, sem nomes de tabelas, bibliotecas o
 ## [Não lançado]
 
 ### Novidades
-- Você pode criar um checklist novo colando as perguntas direto no sistema, sem precisar de arquivo. Antes de salvar, a tela mostra as perguntas encontradas.
+- Novas categorias para tarefas e atividades: Relatórios, Sistemas e tecnologia, Processos e fluxogramas, Saúde ocupacional, Comunicação e Comercial e Financeiro.
+- Você pode criar um checklist novo colando as perguntas direto no sistema, sem precisar de arquivo. Antes de salvar, a tela mostra as perguntas encontradas. Na mesma tela dá para importar um arquivo CSV.
 - Nova página **Novidades**, para ver o que mudou no sistema.
+- Se o banco de dados ou a conexão falhar, aparece um aviso no topo das telas explicando que as listas podem estar vazias ou desatualizadas, com um botão para verificar de novo.
+- Se uma tela quebrar, em vez da página de erro genérica você vê uma mensagem em português, com os botões "Tentar novamente" e "Ir para o início".
 - A cada atualização publicada, todas as pessoas recebem um aviso no sino.
 - Painel de qualidade com gráficos: conformidade por obra e por mês, os itens que mais dão problema, as pendências de cada obra e a data da última inspeção de cada uma.
 - Quando um item do checklist dá problema, o sistema abre sozinho uma oportunidade de melhoria (OM). Se você reenviar o checklist, não cria outra igual.
@@ -23,10 +26,17 @@ Escreva em linguagem simples: frases curtas, sem nomes de tabelas, bibliotecas o
 
 ### Melhorias
 - Mensagens do sino lidas há mais de 60 dias são apagadas automaticamente.
+- APR: duas pessoas decidindo ao mesmo tempo (aprovar e reprovar) não geram mais um resultado trocado: só a primeira decisão vale, e uma APR aprovada continua imutável.
+- APR: duas pessoas criando uma APR ao mesmo tempo não dão mais erro para uma delas.
+- APR: se o envio para aprovação e uma edição acontecerem juntos, o envio não se perde mais.
+- APR: filtros da lista com data ou situação inválidas são ignorados, em vez de dar erro; a tela de edição abre com um aviso se o banco estiver fora do ar.
+- Base de conhecimento da APR: dados inválidos agora voltam com uma mensagem clara, em vez de erro genérico.
+- APR: ao escolher um risco da lista sem conexão (ou com erro do servidor), aparece um aviso em vez de nada acontecer.
+- Login: se o navegador estiver com o armazenamento cheio ou bloqueado, a entrada não é mais recusada por isso.
 
 ### Técnico
+- Migração da APR: o código de `src/lib/apr` e `src/db/session.ts` foi para `modules/apr` e `modules/sst`, e os três ciclos entre módulos (audit/users, quality/workspace, changelog/notifications) foram desfeitos. Validado com 365 testes e 76 verificações pelas rotas HTTP, em banco descartável.
 - Aviso de novidades: ao mudar o CHANGELOG.md na `main`, o workflow `.github/workflows/novidades.yml` chama `/api/cron/novidades`. Precisa dos secrets `APP_URL` (sem barra no final) e `CRON_SECRET` no GitHub.
-- A migração 0019 (comentários, notificações e origem da OM) ainda não foi aplicada no banco de produção. Sem ela, o sino responde com lista vazia.
 - O `.env.local` aponta para o banco de produção: testar a criação de checklist ou as migrações localmente grava em produção.
 
 ## [2026-11-26]

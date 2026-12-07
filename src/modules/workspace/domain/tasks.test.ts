@@ -57,6 +57,12 @@ describe("Workspace Task Rules", () => {
     });
   });
 
+  it("accepts the categories split out of 'Outras atividades'", () => {
+    for (const category of ["Relatórios", "Sistemas e tecnologia", "Processos e fluxogramas", "Saúde ocupacional", "Comunicação", "Comercial e Financeiro"]) {
+      assert.equal(validateTask({ title: "Tarefa", company: "Atlas", collaboratorId: 4, stage: "todo", category }).errors.category, undefined, category);
+    }
+  });
+
   it("rejects missing texts, unknown stage, category and invalid deadline", () => {
     const { errors } = validateTask({ title: "", stage: "blocked" as never, category: "Outra", dueDate: "2026-13-01" });
     for (const field of ["title", "company", "collaboratorId", "stage", "category", "dueDate"]) {

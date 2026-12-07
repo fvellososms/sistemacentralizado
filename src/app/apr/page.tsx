@@ -1,15 +1,12 @@
 import Link from "next/link";
 import { AppLayout } from "@/components/AppLayout";
 import { AprStatusBadge } from "@/components/apr/shared";
-import { formatarData } from "@/lib/apr/format";
+import { type AprDraft, type AprStatus, STATUS_LABEL, formatarData } from "@/modules/apr";
+import { getObraAtual, getUsuarioAtual, listarAprs } from "@/modules/apr/server";
 import { Alert, EmptyState } from "@/components/ui";
 import { DATABASE_UNAVAILABLE_MESSAGE } from "@/shared/errors/database-errors";
-import { listarAprs } from "@/lib/apr/repo";
-import { STATUS_LABEL, type AprStatus } from "@/lib/apr/types";
-import { getObraAtual, getUsuarioAtual } from "@/db/session";
 import { NovaAprButton } from "@/components/apr/NovaAprButton";
 import { AprPdfButton } from "@/components/apr/AprPdfButton";
-import type { AprDraft } from "@/lib/apr/types";
 
 export const dynamic = "force-dynamic";
 

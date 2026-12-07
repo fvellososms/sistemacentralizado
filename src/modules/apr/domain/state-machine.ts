@@ -1,4 +1,4 @@
-import type { AprStatus } from "@/lib/apr/types";
+import type { AprStatus } from "./types.ts";
 
 export interface StatusTransitionResult {
   allowed: boolean;

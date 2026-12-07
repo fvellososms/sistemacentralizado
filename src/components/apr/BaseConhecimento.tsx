@@ -4,9 +4,8 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, Badge, Button, EmptyState, Input, Select, Textarea, useToast } from "@/components/ui";
 import { TipoControleBadge } from "./shared";
-import { formatarData } from "@/lib/apr/format";
-import type { BaseDados } from "@/lib/apr/base";
-import { PROBABILIDADE_LABEL, SEVERIDADE_LABEL, TIPO_CONTROLE_LABEL, TIPO_CONTROLE_ORDEM, type Probabilidade, type Severidade, type TipoControle } from "@/lib/apr/types";
+import { formatarData } from "@/modules/apr";
+import { type BaseDados, PROBABILIDADE_LABEL, type Probabilidade, SEVERIDADE_LABEL, type Severidade, TIPO_CONTROLE_LABEL, TIPO_CONTROLE_ORDEM, type TipoControle } from "@/modules/sst";
 
 type Aba = "atividades" | "riscos" | "controles" | "buscas";
 type AtividadeItem = BaseDados["atividades"][number];

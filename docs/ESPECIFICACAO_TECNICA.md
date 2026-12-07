@@ -21,7 +21,7 @@ O **FVelloso SMS** (`siteRDO`) é uma plataforma web responsiva voltada para a g
 | **Linguagem** | TypeScript 5.9 | Tipagem estática ponta a ponta (entidades de banco, contratos de API e estados de interface). |
 | **Estilização & UI** | Tailwind CSS 4 + Lucide React | Design system responsivo (*mobile-first* para uso em campo com barra inferior flutuante e *sidebar* para desktop). |
 | **ORM & Banco de Dados** | Drizzle ORM 0.45 + PostgreSQL (`pg`) | Mapeamento objeto-relacional, transações ACID e queries tipadas em [schema.ts](file:///home/pedro/Documentos/Documentos/siteRDO/src/db/schema.ts). |
-| **IA & Busca Textual** | Motor próprio de Trigramas/Stemming + OpenAI API (`gpt-4o-mini`) | Decomposição de descrições de serviço e sugestão de atividades/riscos em [search.ts](file:///home/pedro/Documentos/Documentos/siteRDO/src/lib/apr/search.ts) e [ia.ts](file:///home/pedro/Documentos/Documentos/siteRDO/src/lib/apr/ia.ts). |
+| **IA & Busca Textual** | Motor próprio de Trigramas/Stemming + OpenAI API (`gpt-4o-mini`) | Decomposição de descrições de serviço e sugestão de atividades/riscos em [search.ts](src/modules/sst/domain/search.ts) e [ia.ts](src/modules/sst/infrastructure/ia.ts). |
 
 ### 2.2. Diagrama de Arquitetura de Componentes
 
@@ -42,7 +42,7 @@ flowchart TB
         API_RSO["API RSO (/api/rso)"]
         API_Proj["API Obras & Perfil (/api/projects, /api/profile)"]
         API_APR["API APR & Busca (/api/apr/*, /api/base)"]
-        SessionMgr["Gerenciador de Sessão por Cookies (session.ts)"]
+        SessionMgr["Gerenciador de Sessão por Cookies (apr-session.ts)"]
         SearchEngine["Motor de Busca Textual (Trigramas + Radicalização PT-BR)"]
         AIEngine["Adaptador IA Generativa (ia.ts)"]
     end
@@ -75,7 +75,7 @@ O sistema opera com dois mecanismos complementares de contexto:
 1. **Contexto Reativo Global ([`AppProvider`](file:///home/pedro/Documentos/Documentos/siteRDO/src/context/AppContext.tsx#L47-L194)):**
    - Gerencia a obra ativa (`activeProject`), lista de obras (`projects`), perfil do usuário (`profile`), abertura do modal de criação rápida de RDO (`isCreateModalOpen`) e detecção de rascunho local (`hasLocalDraft`).
    - Possui *fallback* resiliente: caso a API `/api/projects` falhe ou o banco esteja vazio, carrega projetos estáticos pré-configurados (`Hotel Marina`, `Smart Fit Leme`, `LMSG Galpão 29`) para garantir operação contínua.
-2. **Sessão Server-Side para SST/APR ([`session.ts`](file:///home/pedro/Documentos/Documentos/siteRDO/src/db/session.ts#L1-L70)):**
+2. **Sessão Server-Side para SST/APR ([`apr-session.ts`](src/modules/apr/application/apr-session.ts)):**
    - Utiliza cookies HTTP-only (`fv_usuario` e `fv_obra`) gerenciados em [`/api/apr/sessao`](file:///home/pedro/Documentos/Documentos/siteRDO/src/app/api/apr/sessao/route.ts) para determinar o perfil de acesso (`colaborador`, `admin_sst` ou `aprovador`) diretamente nos Server Components e rotas de aprovação.
 
 ### 2.4. Modelo de Dados (Diagrama Entidade-Relacionamento)
@@ -145,7 +145,7 @@ erDiagram
 ### Módulo 5: APR (Análise Preliminar de Riscos) e Base de Conhecimento SST
 - **RF16 — Listagem e Filtragem Avançada de APRs:** Exibir em [`/apr`](file:///home/pedro/Documentos/Documentos/siteRDO/src/app/apr/page.tsx) os contadores por status (`Rascunho`, `Aguardando aprovação`, `Aprovada`, `Reprovada / devolvida`) e filtrar por termo livre (código, local, descrição), obra, situação, atividade e intervalo de datas.
 - **RF17 — Busca Inteligente de Atividades e Riscos:** Ao descrever o serviço na criação da APR ([`/api/apr/busca`](file:///home/pedro/Documentos/Documentos/siteRDO/src/app/api/apr/busca/route.ts)), decompor o texto em trechos e sugerir atividades da Base de Conhecimento SST ranqueadas por relevância (`alta`, `possivel`, `baixa`), carregando automaticamente seus riscos típicos, NRs associadas e medidas de controle.
-- **RF18 — Interpretação Assistida por IA (Opcional):** Quando a variável de ambiente `OPENAI_API_KEY` estiver configurada, utilizar o modelo `gpt-4o-mini` ([`interpretarComIa`](file:///home/pedro/Documentos/Documentos/siteRDO/src/lib/apr/ia.ts#L7-L45)) para extrair atividades distintas de descrições complexas em linguagem natural, com *fallback* transparente para decomposição heurística local.
+- **RF18 — Interpretação Assistida por IA (Opcional):** Quando a variável de ambiente `OPENAI_API_KEY` estiver configurada, utilizar o modelo `gpt-4o-mini` ([`interpretarComIa`](src/modules/sst/infrastructure/ia.ts)) para extrair atividades distintas de descrições complexas em linguagem natural, com *fallback* transparente para decomposição heurística local.
 - **RF19 — Elaboração de APR em 4 Etapas ([`AprWizard`](file:///home/pedro/Documentos/Documentos/siteRDO/src/components/apr/AprWizard.tsx)):**
   1. *Identificação e Busca:* Obra, local/frente, responsável, equipe, data de execução, descrição do serviço e seleção de atividades sugeridas ou adição manual.
   2. *Avaliação de Riscos:* Revisão individual de cada risco por atividade, ajuste de Probabilidade (`baixa`, `media`, `alta`) e Severidade (`leve`, `moderada`, `grave`), cálculo automático do Nível de Risco e inclusão de riscos da base ou manuais.
@@ -172,10 +172,10 @@ erDiagram
 
 - **RNF01 — Responsividade e Ergonomia Mobile-First:** A interface deve adaptar-se a telas de smartphones (uso em campo com barra de navegação inferior [`BottomNav`](file:///home/pedro/Documentos/Documentos/siteRDO/src/components/BottomNav.tsx) e botão de ação flutuante central) e desktops (menu lateral fixo [`Sidebar`](file:///home/pedro/Documentos/Documentos/siteRDO/src/components/Sidebar.tsx) e tabelas expandidas).
 - **RNF02 — Tolerância a Falhas e Persistência Offline de Rascunho:** O preenchimento de RDO não pode ser perdido em caso de fechamento acidental da aba ou queda momentânea de conexão, sendo sincronizado em tempo real no `localStorage` do dispositivo.
-- **RNF03 — Acessibilidade Visual na Matriz de Risco:** Os níveis de risco da APR não devem depender exclusivamente de cores; devem exibir sempre rótulo textual e algarismo romano (`I - Baixo`, `II - Moderado`, `III - Alto`, `IV - Crítico`), conforme implementado em [`risco.ts`](file:///home/pedro/Documentos/Documentos/siteRDO/src/lib/apr/risco.ts#L24-L30).
+- **RNF03 — Acessibilidade Visual na Matriz de Risco:** Os níveis de risco da APR não devem depender exclusivamente de cores; devem exibir sempre rótulo textual e algarismo romano (`I - Baixo`, `II - Moderado`, `III - Alto`, `IV - Crítico`), conforme implementado em [`risk-matrix.ts`](src/modules/apr/domain/risk-matrix.ts).
 - **RNF04 — Integridade Transacional e Imutabilidade Histórica (Snapshot):** A gravação de APRs e itens da base SST deve ocorrer dentro de transações de banco de dados (`db.transaction`). Os itens da APR devem ser gravados como *snapshots* textuais (`atividadeNomeSnapshot`, `riscoNomeSnapshot`, `controleNomeSnapshot`) para que alterações futuras na Base de Conhecimento não adulterem APRs já emitidas ou aprovadas.
 - **RNF05 — Timeout e Degradação Graciosa de IA:** A chamada à API da OpenAI possui limite estrito de *timeout* de `6000ms` (`AbortController`) e temperatura `0`. Em caso de indisponibilidade, lentidão ou ausência de chave, o motor heurístico local assume sem interromper a operação do usuário.
-- **RNF06 — Desempenho de Busca em Memória:** A indexação e busca por similaridade de trigramas e radicalização em português ([`search.ts`](file:///home/pedro/Documentos/Documentos/siteRDO/src/lib/apr/search.ts)) deve executar em memória no servidor sem depender de extensões externas do banco, retornando sugestões em milissegundos.
+- **RNF06 — Desempenho de Busca em Memória:** A indexação e busca por similaridade de trigramas e radicalização em português ([`search.ts`](src/modules/sst/domain/search.ts)) deve executar em memória no servidor sem depender de extensões externas do banco, retornando sugestões em milissegundos.
 
 ---
 
@@ -198,7 +198,7 @@ erDiagram
 - **RN05 — Confirmação Forte para Exclusão de RDO:** Para evitar perda acidental de registros de engenharia, a exclusão de um RDO exige que o usuário digite explicitamente a palavra `"EXCLUIR"` no modal de confirmação ([`ConfirmModal`](file:///home/pedro/Documentos/Documentos/siteRDO/src/app/rdo/page.tsx#L680-L689)).
 
 ### 5.2. Regras da APR e Segurança do Trabalho (SST)
-- **RN06 — Geração de Código Único de APR:** Toda APR criada recebe um código padronizado no formato `APR-AAAA-NNNN` (ex.: `APR-2026-0001`), sequencial por ano civil, com verificação anti-colisão em até 3 tentativas dentro da transação ([`repo.ts`](file:///home/pedro/Documentos/Documentos/siteRDO/src/lib/apr/repo.ts#L284-L291)).
+- **RN06 — Geração de Código Único de APR:** Toda APR criada recebe um código padronizado no formato `APR-AAAA-NNNN` (ex.: `APR-2026-0001`), sequencial por ano civil, em que o próprio banco decide a unicidade: se duas pessoas criam ao mesmo tempo, a que perde recebe o número seguinte (até 50 tentativas), sem erro para o usuário ([`apr-repository.ts`](src/modules/apr/infrastructure/apr-repository.ts)).
 - **RN07 — Matriz de Risco $3 \times 3$ (Probabilidade $\times$ Severidade):**
   - Pesos atribuídos:
     - **Probabilidade ($P$):** `baixa` = $1$, `media` = $2$, `alta` = $3$
@@ -208,13 +208,14 @@ erDiagram
     - $3 \le V \le 4 \Rightarrow$ **Nível II — Moderado**
     - $5 \le V \le 6 \Rightarrow$ **Nível III — Alto**
     - $V = 9 \Rightarrow$ **Nível IV — Crítico**
-- **RN08 — Regras de Validação por Etapa da APR ([`validacao.ts`](file:///home/pedro/Documentos/Documentos/siteRDO/src/lib/apr/validacao.ts)):**
+- **RN08 — Regras de Validação por Etapa da APR ([`validation.ts`](src/modules/apr/domain/validation.ts)):**
   - *Etapa 1:* Local da obra, responsável, data de execução e descrição do serviço (mínimo de 10 caracteres) são obrigatórios.
   - *Etapa 2:* Deve haver ao menos 1 atividade selecionada; todos os riscos sugeridos devem ser marcados como revisados (`revisado = true`); cada atividade deve ter ao menos 1 risco aplicável selecionado.
   - *Etapa 3:* Todo risco selecionado deve possuir pelo menos 1 medida de controle ativa; se uma medida classificada na base como **obrigatória** (`obrigatorio = true`) for desmarcada pelo usuário, é **obrigatório** preencher o campo de justificativa técnica.
 - **RN09 — Máquina de Estados e Bloqueio de Edição da APR:**
   - Uma APR em status `aguardando_aprovacao` ou `aprovada` é **bloqueada para edição** (tanto na API quanto via redirecionamento automático em [`/apr/[id]/editar`](file:///home/pedro/Documentos/Documentos/siteRDO/src/app/apr/[id]/editar/page.tsx#L14)).
   - Se uma APR estiver `reprovada` e for editada/salva pelo autor, ela retorna automaticamente ao status `rascunho` para nova revisão e submissão.
+  - As transições são **atômicas**: enviar, aprovar e reprovar só valem se o status atual for o esperado (um único `UPDATE` condicional), e salvar o rascunho trava a linha. Duas decisões simultâneas não passam juntas, e uma APR aprovada nunca muda de status.
 
 ```mermaid
 stateDiagram-v2

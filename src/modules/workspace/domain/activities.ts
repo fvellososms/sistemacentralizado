@@ -3,6 +3,8 @@
  * visits registered in the system, eSocial events imported from ESO and manual deliveries of the team.
  */
 
+import { isIsoDate } from "../../../shared/dates/iso-date.ts";
+
 export const ACTIVITY_SOURCES = {
   visita: "Visita",
   eso: "ESO",
@@ -44,6 +46,12 @@ export const ACTIVITY_CATEGORIES = [
   "Envios",
   "Documentação técnica",
   "Treinamentos",
+  "Relatórios",
+  "Sistemas e tecnologia",
+  "Processos e fluxogramas",
+  "Saúde ocupacional",
+  "Comunicação",
+  "Comercial e Financeiro",
   "Outras atividades",
 ] as const;
 
@@ -121,23 +129,10 @@ export interface ActivityFilters {
   search?: string;
 }
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+export { isIsoDate };
 
-export function isIsoDate(value: unknown): value is string {
-  if (typeof value !== "string" || !DATE_RE.test(value)) return false;
-  const d = new Date(`${value}T12:00:00Z`);
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
-}
-
-/** Current date (YYYY-MM-DD) in the team's time zone. */
-export function todayInSaoPaulo(now = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
-}
+/** Current date (YYYY-MM-DD) in the team's time zone (the rule lives in shared; re-exported for the existing importers). */
+export { todayInSaoPaulo } from "../../../shared/dates/sao-paulo.ts";
 
 const shortText = (v: unknown) =>
   typeof v === "string" && v.trim().length > 0 && v.trim().length <= TEXT_MAX_LENGTH;

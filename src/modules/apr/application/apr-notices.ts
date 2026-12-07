@@ -1,8 +1,5 @@
-import { notify } from "@/modules/notifications/application/notifications";
-import { buildAprDecidedNotice, buildAprSubmittedNotices } from "@/modules/notifications/domain/triggers";
-import { listManagerIds } from "@/modules/users/application/team";
-import { normalizeEmail } from "@/modules/users/domain/rules";
-import { defaultUserRepository } from "@/modules/users/infrastructure/user-repository";
+import { buildAprDecidedNotice, buildAprSubmittedNotices, notify } from "@/modules/notifications/server";
+import { findActiveUserByEmail, listManagerIds } from "@/modules/users/server";
 import { findAprAuthorEmail } from "../infrastructure/apr-author";
 
 type Person = { id: number; name: string };
@@ -25,8 +22,8 @@ export async function notifyAprDecided(
 ): Promise<void> {
   try {
     const email = apr.autorId ? await findAprAuthorEmail(apr.autorId) : null;
-    const author = email ? await defaultUserRepository.findByEmail(normalizeEmail(email)) : null;
-    await notify(buildAprDecidedNotice(apr, decision, by, author?.active ? author.id : null, motivo));
+    const author = email ? await findActiveUserByEmail(email) : null;
+    await notify(buildAprDecidedNotice(apr, decision, by, author?.id ?? null, motivo));
   } catch (error) {
     console.warn("Falha ao avisar a decisão da APR:", error);
   }

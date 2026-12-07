@@ -1,38 +1,13 @@
+/**
+ * Types of the APR (Análise Preliminar de Riscos): the draft the wizard edits, the saved APR and the list filters.
+ * The shared vocabulary (probabilidade, severidade, tipo de controle...) comes from shared/sst.
+ */
+
+import type { Probabilidade, Relevancia, Severidade, TipoControle } from "../../../shared/sst/vocabulary.ts";
+
 export type Perfil = "colaborador" | "admin_sst" | "aprovador";
-export type TipoControle = "eliminacao" | "substituicao" | "engenharia" | "administrativo" | "epi";
 export type AprStatus = "rascunho" | "aguardando_aprovacao" | "aprovada" | "reprovada";
-export type Probabilidade = "baixa" | "media" | "alta";
-export type Severidade = "leve" | "moderada" | "grave";
 export type Origem = "base" | "manual";
-export type Relevancia = "alta" | "possivel" | "baixa";
-
-export const TIPO_CONTROLE_LABEL: Record<TipoControle, string> = {
-  eliminacao: "Eliminação",
-  substituicao: "Substituição",
-  engenharia: "Controle de engenharia",
-  administrativo: "Administrativo",
-  epi: "EPI",
-};
-
-export const TIPO_CONTROLE_ORDEM: TipoControle[] = [
-  "eliminacao",
-  "substituicao",
-  "engenharia",
-  "administrativo",
-  "epi",
-];
-
-export const PROBABILIDADE_LABEL: Record<Probabilidade, string> = {
-  baixa: "Baixa",
-  media: "Média",
-  alta: "Alta",
-};
-
-export const SEVERIDADE_LABEL: Record<Severidade, string> = {
-  leve: "Leve",
-  moderada: "Moderada",
-  grave: "Grave",
-};
 
 export const STATUS_LABEL: Record<AprStatus, string> = {
   rascunho: "Rascunho",
@@ -102,41 +77,30 @@ export interface AprDraft {
   motivoReprovacao?: string | null;
 }
 
-export interface SugestaoAtividade {
-  id: number;
-  nome: string;
-  categoria: string | null;
-  descricao: string | null;
-  score: number;
-  relevancia: Relevancia;
-  termosCorrespondentes: string[];
-  qtdRiscos: number;
-}
-
-export interface BuscaResposta {
-  sugestoes: SugestaoAtividade[];
-  melhorScore: number;
-  satisfatoria: boolean;
-  trechos: string[];
-  interpretadoPorIa: boolean;
-}
-
-export interface RiscoBase {
-  id: number;
-  nome: string;
-  descricao: string | null;
-  probabilidade: Probabilidade;
-  severidade: Severidade;
-  nrs: string[];
-  controles: {
-    id: number;
-    nome: string;
-    descricao: string | null;
-    tipoControle: TipoControle;
-    obrigatorio: boolean;
-  }[];
-}
-
 export function novaKey(prefix: string) {
   return `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/** An APR as saved: the draft plus the data the screens and the PDF show. */
+export interface AprCompleta extends AprDraft {
+  id: number;
+  codigo: string;
+  obraNome: string | null;
+  obraCodigo: string | null;
+  autorNome: string | null;
+  autorId: number | null;
+  aprovadorNome: string | null;
+  criadoEm: string;
+  atualizadoEm: string;
+  submetidoEm: string | null;
+  aprovadoEm: string | null;
+}
+
+export interface FiltrosApr {
+  obraId?: number;
+  status?: AprStatus;
+  atividade?: string;
+  de?: string;
+  ate?: string;
+  q?: string;
 }

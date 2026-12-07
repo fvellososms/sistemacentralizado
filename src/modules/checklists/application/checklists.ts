@@ -1,6 +1,6 @@
 import { AppError } from "@/shared/errors/AppError";
 import { withDatabase } from "@/shared/errors/with-database";
-import { parseImageDataUrl } from "@/modules/quality/domain/non-conformities";
+import { parseImageDataUrl } from "@/shared/photos/image-data-url";
 import { getProjects } from "@/modules/projects/server";
 import { registerInspectionTask } from "@/modules/workspace/server";
 import type { SessionUser } from "@/modules/users/server";

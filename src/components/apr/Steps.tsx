@@ -1,24 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Badge, Button, Input, Select, Textarea } from "@/components/ui";
+import { Alert, Badge, Button, Input, Select, Textarea, useToast } from "@/components/ui";
 import { Autocomplete, NivelBadge, TipoControleBadge, type OpcaoAuto } from "./shared";
-import type { Erros } from "@/lib/apr/validacao";
-import {
-  novaKey,
-  PROBABILIDADE_LABEL,
-  SEVERIDADE_LABEL,
-  TIPO_CONTROLE_LABEL,
-  TIPO_CONTROLE_ORDEM,
-  type AprDraft,
-  type AtividadeDraft,
-  type ControleDraft,
-  type Probabilidade,
-  type RiscoBase,
-  type RiscoDraft,
-  type Severidade,
-  type TipoControle,
-} from "@/lib/apr/types";
+import { type AprDraft, type AtividadeDraft, type ControleDraft, type Erros, type RiscoDraft, novaKey } from "@/modules/apr";
+import { PROBABILIDADE_LABEL, type Probabilidade, type RiscoBase, SEVERIDADE_LABEL, type Severidade, TIPO_CONTROLE_LABEL, TIPO_CONTROLE_ORDEM, type TipoControle } from "@/modules/sst";
 
 export interface StepProps {
   draft: AprDraft;
@@ -268,16 +254,23 @@ function AtividadeCard({
   onAdicionarRisco: (r: RiscoDraft) => void;
   buscarRiscos: (q: string) => Promise<OpcaoAuto[]>;
 }) {
+  const toast = useToast();
   const pendentes = a.riscos.filter((r) => !r.revisado).length;
   const aplicaveis = a.riscos.filter((r) => r.selecionado && r.revisado).length;
 
   async function selecionarRiscoBase(o: OpcaoAuto) {
-    const res = await fetch(`/api/apr/riscos?id=${o.id}`);
-    const data = (await res.json()) as { risco: RiscoBase | null };
-    if (data.risco) {
-      if (a.riscos.some((r) => r.riscoOrigemId === data.risco!.id)) return;
-      // Risco buscado e incluído pelo próprio elaborador já entra como aplicável.
-      onAdicionarRisco({ ...riscoBaseParaDraft(data.risco), selecionado: true });
+    try {
+      const res = await fetch(`/api/apr/riscos?id=${o.id}`);
+      if (!res.ok) throw new Error();
+      const data = (await res.json()) as { risco: RiscoBase | null };
+      if (data.risco) {
+        if (a.riscos.some((r) => r.riscoOrigemId === data.risco!.id)) return;
+        // Risco buscado e incluído pelo próprio elaborador já entra como aplicável.
+        onAdicionarRisco({ ...riscoBaseParaDraft(data.risco), selecionado: true });
+      }
+    } catch {
+      // Sem conexão ou erro do servidor: sem este aviso o risco escolhido simplesmente não aparecia.
+      toast.push("Não foi possível carregar este risco. Verifique a conexão e tente de novo.", "danger");
     }
   }
 

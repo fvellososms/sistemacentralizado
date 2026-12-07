@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { AprWizard } from "./AprWizard";
-import type { AprDraft } from "@/lib/apr/types";
+import { type AprDraft } from "@/modules/apr";
 
 export function NovaAprButton({
   inicial,

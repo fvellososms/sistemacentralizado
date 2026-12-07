@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
-import { COOKIE_OBRA, garantirObra } from "@/db/session";
-import { getProjects } from "@/modules/projects/server";
+import { COOKIE_OBRA, resolverObraDaSessao } from "@/modules/apr/server";
+import { AppError } from "@/shared/errors/AppError";
 
 export const dynamic = "force-dynamic";
 
@@ -11,14 +11,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as { obraId?: unknown; projectId?: unknown };
   try {
-    let obraId = Number(body.obraId);
-    if (body.projectId !== undefined) {
-      const projeto = (await getProjects()).find((p) => p.id === Number(body.projectId));
-      if (!projeto) return Response.json({ error: "Obra não encontrada." }, { status: 404 });
-      obraId = await garantirObra({ codigo: projeto.code, nome: projeto.name, endereco: projeto.address });
-    }
-    if (!Number.isSafeInteger(obraId) || obraId <= 0) return Response.json({ error: "Obra inválida." }, { status: 400 });
-
+    const obraId = await resolverObraDaSessao(body);
     const store = await cookies();
     const mudou = store.get(COOKIE_OBRA)?.value !== String(obraId);
     store.set(COOKIE_OBRA, String(obraId), {
@@ -30,6 +23,7 @@ export async function POST(req: Request) {
     });
     return Response.json({ ok: true, obraId, mudou });
   } catch (error) {
+    if (error instanceof AppError) return Response.json({ error: error.message }, { status: error.statusCode });
     console.error("POST /api/apr/sessao:", error);
     return Response.json({ error: "Não foi possível selecionar a obra." }, { status: 503 });
   }
