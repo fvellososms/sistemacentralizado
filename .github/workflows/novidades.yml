@@ -1,6 +1,9 @@
 name: Avisar novidades
 
 # When CHANGELOG.md changes on main, every active person gets a notice in the bell.
+# Needs two secrets (Settings > Secrets and variables > Actions):
+#   APP_URL      address of the production site, e.g. https://meu-site.vercel.app
+#   CRON_SECRET  the same value that is set in the Vercel environment variables
 on:
   push:
     branches: [main]
@@ -10,6 +13,7 @@ on:
 jobs:
   avisar:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -18,17 +22,34 @@ jobs:
           APP_URL: ${{ secrets.APP_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::error::Faltam os secrets APP_URL e/ou CRON_SECRET. Cadastre-os em Settings > Secrets and variables > Actions e rode de novo (Run workflow)."
+            exit 1
+          fi
+          # Accept the address with or without https:// and with or without a trailing slash.
+          URL="${APP_URL%/}"
+          case "$URL" in http://*|https://*) ;; *) URL="https://$URL" ;; esac
+
           node -e 'process.stdout.write(JSON.stringify({ changelog: require("fs").readFileSync("CHANGELOG.md", "utf8") }))' > body.json
-          # The site may still be deploying when this runs: retry for up to 10 minutes.
-          for tentativa in $(seq 1 10); do
-            codigo=$(curl -s -o resposta.json -w "%{http_code}" -X POST "$APP_URL/api/cron/novidades" \
-              -H "Authorization: Bearer $CRON_SECRET" -H "Content-Type: application/json" --data-binary @body.json)
-            if [ "$codigo" = "200" ]; then
-              echo "Avisos enviados: $(cat resposta.json)"
-              exit 0
-            fi
-            echo "Tentativa $tentativa: HTTP $codigo (o deploy pode ainda estar em andamento)"
+
+          # The site may still be deploying when this runs: retry for a few minutes, but only for
+          # "not ready yet" answers. A refused secret or a bad request will not fix itself.
+          for tentativa in $(seq 1 8); do
+            codigo=$(curl -s -m 60 -o resposta.json -w "%{http_code}" -X POST "$URL/api/cron/novidades" \
+              -H "Authorization: Bearer $CRON_SECRET" -H "Content-Type: application/json" --data-binary @body.json) || codigo=000
+            case "$codigo" in
+              200)
+                echo "Avisos enviados: $(cat resposta.json)"
+                exit 0 ;;
+              401|403)
+                echo "::error::O site recusou o CRON_SECRET (HTTP $codigo). O valor do secret no GitHub precisa ser igual ao CRON_SECRET da Vercel, e o site precisa ter sido publicado de novo depois de cadastrá-lo. Se a Vercel protege o deploy com senha, use o endereço de produção."
+                exit 1 ;;
+              400|413|422)
+                echo "::error::O site recusou o pedido (HTTP $codigo): $(head -c 300 resposta.json)"
+                exit 1 ;;
+            esac
+            echo "Tentativa $tentativa de 8: HTTP $codigo (o site pode ainda estar sendo publicado). Resposta: $(head -c 200 resposta.json 2>/dev/null)"
             sleep 60
           done
-          echo "Não foi possível enviar os avisos de novidades."
+          echo "::error::Não foi possível avisar as novidades: o site não respondeu 200 em 8 tentativas. Confira o APP_URL e se o deploy da Vercel terminou."
           exit 1

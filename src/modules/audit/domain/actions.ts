@@ -42,7 +42,8 @@ export const AUDIT_ACTIONS = {
   apr_rejected: "APR reprovada",
   base_updated: "Base de conhecimento da APR alterada",
   inspection_created: "Inspeção registrada",
-  checklist_imported: "Modelo de checklist importado",
+  checklist_imported: "Modelo de checklist criado ou importado",
+  checklist_replaced: "Modelo de checklist substituído (perguntas editadas)",
   checklist_updated: "Modelo de checklist alterado",
   comment_deleted: "Comentário excluído",
 } as const;

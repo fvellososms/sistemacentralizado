@@ -40,6 +40,18 @@ export const checklistRepository = {
       .orderBy(asc(checklistModelos.nome));
   },
 
+  /** The template with this exact name (active or not) and how many questions it has, or null. */
+  async findResumoPorNome(nome: string): Promise<ModeloResumo | null> {
+    const [row] = await db
+      .select({ id: checklistModelos.id, nome: checklistModelos.nome, ativo: checklistModelos.ativo, totalItens: count(checklistModeloItens.id) })
+      .from(checklistModelos)
+      .leftJoin(checklistModeloItens, eq(checklistModeloItens.modeloId, checklistModelos.id))
+      .where(eq(checklistModelos.nome, nome))
+      .groupBy(checklistModelos.id)
+      .limit(1);
+    return row ?? null;
+  },
+
   async findModelo(id: number) {
     const [modelo] = await db.select().from(checklistModelos).where(eq(checklistModelos.id, id)).limit(1);
     if (!modelo) return null;

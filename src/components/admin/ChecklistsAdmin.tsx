@@ -47,7 +47,7 @@ export function ChecklistsAdmin() {
       actions={
         <Button onClick={() => setCriando((v) => !v)}>
           <PenLine className="w-4 h-4" />
-          {criando ? "Fechar" : "Novo checklist"}
+          {criando ? "Fechar" : "Criar ou editar checklist"}
         </Button>
       }
     >

@@ -91,7 +91,10 @@ export async function sendJson<T>(url: string, method: "POST" | "PATCH", body?: 
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error((data as { error?: string }).error || "A operação não foi concluída.");
+  if (!res.ok) {
+    const { error, code } = data as { error?: string; code?: string };
+    throw Object.assign(new Error(error || "A operação não foi concluída."), { status: res.status, code });
+  }
   return data as T;
 }
 

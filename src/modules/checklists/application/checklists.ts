@@ -15,6 +15,7 @@ import {
   validarModeloCsv,
   validateInspecao,
   type InspecaoInput,
+  type ModeloSalvo,
 } from "../domain/checklists";
 import { checklistRepository as repo } from "../infrastructure/checklist-repository";
 import { StorageNaoConfigurado, photoStorage } from "../infrastructure/photo-storage";
@@ -31,8 +32,8 @@ export async function obterModelo(id: number) {
   return modelo;
 }
 
-/** Admin: adds a template from a CSV file, or replaces the questions of the one with the same name. */
-export async function importarModelo(body: { arquivo?: unknown; csv?: unknown }) {
+/** Admin: adds a template from a CSV file, or replaces the questions of the one with the same name (no confirmation, for bulk import). */
+export async function importarModelo(body: { arquivo?: unknown; csv?: unknown }): Promise<ModeloSalvo> {
   if (typeof body.arquivo !== "string" || typeof body.csv !== "string" || !body.csv.trim()) throw AppError.badRequest("Envie o arquivo CSV do checklist.");
   if (new TextEncoder().encode(body.csv).length > CHECKLIST_CSV_MAX_BYTES) throw AppError.badRequest("O CSV deve ter até 256 KB.");
   const nome = nomeDoModelo(body.arquivo);
@@ -40,20 +41,32 @@ export async function importarModelo(body: { arquivo?: unknown; csv?: unknown })
   if (!nome || nome.length > 255) throw AppError.badRequest("Nome de arquivo inválido.");
   if (!itens.length) throw new AppError(`${nome}: o arquivo não tem perguntas.`, 422, "CSV_INVALIDO");
   if (itens.length > CHECKLIST_ITENS_MAX) throw new AppError(`${nome}: máximo de ${CHECKLIST_ITENS_MAX} perguntas.`, 422, "CSV_INVALIDO");
-  return withDatabase(() => repo.salvarModelo(nome, itens));
+  const antes = await withDatabase(() => repo.findResumoPorNome(nome));
+  const modelo = await withDatabase(() => repo.salvarModelo(nome, itens));
+  return { modelo, substituiu: antes !== null, perguntasAntes: antes?.totalItens ?? null };
 }
 
+const MODELO_EXISTE = "Já existe um checklist com este nome. Confirme a substituição para trocar as perguntas dele.";
+
 /**
- * Any signed-in user can add a template, but only a new one: a name already in use is refused, so only an
- * administrator (who can replace it on the admin screen) changes a template that others are already using.
+ * Any signed-in user adds a template or edits an existing one by saving it again with the same name. Replacing needs
+ * `substituir: true` (the screen asks the person to confirm), so an existing template is never overwritten by accident.
+ * Past inspections keep their own copy of the questions, so replacing never changes them. The caller logs the change.
  */
-export async function criarModeloPeloUsuario(body: { arquivo?: unknown; csv?: unknown }) {
+export async function salvarModeloPeloUsuario(body: { arquivo?: unknown; csv?: unknown; substituir?: unknown }): Promise<ModeloSalvo> {
   if (typeof body.arquivo !== "string" || typeof body.csv !== "string") throw AppError.badRequest("Envie o nome e as perguntas do checklist.");
   const { erro, itens } = validarModeloCsv(body.arquivo, body.csv);
   if (erro) throw new AppError(erro, 422, "CSV_INVALIDO");
-  const modelo = await withDatabase(() => repo.criarModelo(nomeDoModelo(body.arquivo as string), itens));
-  if (!modelo) throw new AppError("Já existe um checklist com este nome. Peça a um administrador para atualizá-lo.", 409, "MODELO_EXISTE");
-  return modelo;
+  const nome = nomeDoModelo(body.arquivo);
+  const antes = await withDatabase(() => repo.findResumoPorNome(nome));
+  if (antes) {
+    if (body.substituir !== true) throw new AppError(MODELO_EXISTE, 409, "MODELO_EXISTE");
+    const modelo = await withDatabase(() => repo.salvarModelo(nome, itens));
+    return { modelo, substituiu: true, perguntasAntes: antes.totalItens };
+  }
+  const modelo = await withDatabase(() => repo.criarModelo(nome, itens));
+  if (!modelo) throw new AppError(MODELO_EXISTE, 409, "MODELO_EXISTE"); // created by someone else a moment ago
+  return { modelo, substituiu: false, perguntasAntes: null };
 }
 
 export async function definirModeloAtivo(id: number, ativo: unknown) {

@@ -1,20 +1,19 @@
 import { recordUserAction } from "@/modules/audit/server";
 import { NextResponse } from "next/server";
-import { criarModeloPeloUsuario } from "@/modules/checklists/server";
+import { auditoriaDoModelo, salvarModeloPeloUsuario } from "@/modules/checklists/server";
 import { requireSession } from "@/modules/users/server";
 import { errorResponse } from "@/shared/http/route-error";
 
 export const dynamic = "force-dynamic";
 
-/** POST { arquivo, csv }: a signed-in user adds a new checklist template (existing names are refused). */
+/** POST { arquivo, csv, substituir? }: a signed-in user adds a template or edits one by replacing it (needs `substituir: true`). */
 export async function POST(request: Request) {
   try {
-    const sessao = await requireSession();
-    const body = await request.json();
-    const modelo = await criarModeloPeloUsuario(body);
-    await recordUserAction({ action: "checklist_imported", entity: "checklist", entityId: modelo.id, details: `Novo modelo: ${modelo.nome} (por ${sessao.name})` });
-    return NextResponse.json({ modelo }, { status: 201 });
+    await requireSession();
+    const salvo = await salvarModeloPeloUsuario(await request.json());
+    await recordUserAction({ ...auditoriaDoModelo(salvo), entity: "checklist", entityId: salvo.modelo.id });
+    return NextResponse.json(salvo, { status: salvo.substituiu ? 200 : 201 });
   } catch (error) {
-    return errorResponse(error, "Falha ao criar o checklist.", "POST /api/qualidade/checklists/modelos");
+    return errorResponse(error, "Falha ao salvar o checklist.", "POST /api/qualidade/checklists/modelos");
   }
 }

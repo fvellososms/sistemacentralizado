@@ -194,3 +194,31 @@ export function validarModeloCsv(nome: string, csv: string): { erro: string | nu
   if (itens.length > CHECKLIST_ITENS_MAX) return { erro: `O checklist pode ter no máximo ${CHECKLIST_ITENS_MAX} perguntas.`, itens };
   return { erro: null, itens };
 }
+
+const celulaCsv = (valor: string) => (/[\t\n\r"]/.test(valor) ? `"${valor.replace(/"/g, '""')}"` : valor);
+
+/**
+ * The template as the text the editor shows (same format as the import: title line, then one question per line,
+ * with an "Icone" column only when some question has an icon). Reading it back with `parseChecklistCsv` gives the same questions.
+ */
+export function modeloParaCsv(nome: string, itens: readonly ChecklistItem[]): string {
+  const comIcone = itens.some((i) => i.icone);
+  const titulo = comIcone ? `${celulaCsv(nome)}\tIcone` : celulaCsv(nome);
+  const linhas = itens.map((i) => (comIcone ? `${celulaCsv(i.pergunta)}\t${i.icone ?? ""}` : celulaCsv(i.pergunta)));
+  return [titulo, ...linhas, ""].join("\n");
+}
+
+export interface ModeloSalvo {
+  modelo: { id: number; nome: string; totalItens: number };
+  substituiu: boolean;
+  perguntasAntes: number | null;
+}
+
+/** What goes in the activity log when a template is saved: a new one or one replaced (who did it is recorded by the log). */
+export function auditoriaDoModelo(salvo: ModeloSalvo): { action: "checklist_imported" | "checklist_replaced"; details: string } {
+  const { modelo, substituiu, perguntasAntes } = salvo;
+  return substituiu
+    ? { action: "checklist_replaced", details: `${modelo.nome}: ${perguntasAntes ?? "?"} → ${modelo.totalItens} perguntas` }
+    : { action: "checklist_imported", details: `Novo modelo: ${modelo.nome} (${modelo.totalItens} perguntas)` };
+}
+
