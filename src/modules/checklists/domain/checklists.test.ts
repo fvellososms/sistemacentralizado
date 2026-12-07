@@ -8,6 +8,8 @@ import {
   logoSlug,
   nomeDoModelo,
   parseChecklistCsv,
+  auditoriaDoModelo,
+  modeloParaCsv,
   validarModeloCsv,
   validateInspecao,
   type InspecaoInput,
@@ -131,3 +133,33 @@ describe("Validação do checklist colado na tela", () => {
     assert.match(validarModeloCsv("X", muitas).erro ?? "", /máximo/);
   });
 });
+
+describe("Edição de modelo existente", () => {
+  it("o texto do editor lido de volta dá as mesmas perguntas", () => {
+    const itens = [
+      { pergunta: "O MOTOR ESTÁ BOM?", icone: null },
+      { pergunta: 'Pergunta com "aspas" e\ttabulação?', icone: null },
+      { pergunta: "Capacete em bom estado?", icone: null },
+    ];
+    assert.deepEqual(parseChecklistCsv(modeloParaCsv("Checklist - Teste", itens)), itens);
+  });
+
+  it("só inclui a coluna de ícone quando alguma pergunta tem ícone", () => {
+    assert.equal(modeloParaCsv("Sem ícone", [{ pergunta: "A?", icone: null }]), "Sem ícone\nA?\n");
+    const com = [{ pergunta: "Capacete?", icone: "01_capacete.svg" }, { pergunta: "Luva?", icone: null }];
+    assert.equal(modeloParaCsv("Com ícone", com), "Com ícone\tIcone\nCapacete?\t01_capacete.svg\nLuva?\t\n");
+    assert.deepEqual(parseChecklistCsv(modeloParaCsv("Com ícone", com)), com);
+  });
+
+  it("o histórico diferencia modelo novo de modelo substituído, com a contagem antes e depois", () => {
+    assert.deepEqual(auditoriaDoModelo({ modelo: { id: 1, nome: "Furadeira", totalItens: 15 }, substituiu: true, perguntasAntes: 13 }), {
+      action: "checklist_replaced",
+      details: "Furadeira: 13 → 15 perguntas",
+    });
+    assert.deepEqual(auditoriaDoModelo({ modelo: { id: 2, nome: "Serra", totalItens: 9 }, substituiu: false, perguntasAntes: null }), {
+      action: "checklist_imported",
+      details: "Novo modelo: Serra (9 perguntas)",
+    });
+  });
+});
+

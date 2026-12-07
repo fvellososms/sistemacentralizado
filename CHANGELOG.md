@@ -13,6 +13,7 @@ Escreva em linguagem simples: frases curtas, sem nomes de tabelas, bibliotecas o
 ### Novidades
 - Novas categorias para tarefas e atividades: Relatórios, Sistemas e tecnologia, Processos e fluxogramas, Saúde ocupacional, Comunicação e Comercial e Financeiro.
 - Você pode criar um checklist novo colando as perguntas direto no sistema, sem precisar de arquivo. Antes de salvar, a tela mostra as perguntas encontradas. Na mesma tela dá para importar um arquivo CSV.
+- Qualquer usuário pode **editar um checklist que já existe**: escolha-o na lista para carregar as perguntas, mude o que precisar e clique em Substituir checklist (o mesmo vale ao colar ou importar com o mesmo nome, e o sistema pede a confirmação). As inspeções já feitas não mudam, e a alteração fica registrada no histórico de ações com quem fez e quantas perguntas havia antes e depois.
 - Nova página **Novidades**, para ver o que mudou no sistema.
 - Se o banco de dados ou a conexão falhar, aparece um aviso no topo das telas explicando que as listas podem estar vazias ou desatualizadas, com um botão para verificar de novo.
 - Se uma tela quebrar, em vez da página de erro genérica você vê uma mensagem em português, com os botões "Tentar novamente" e "Ir para o início".

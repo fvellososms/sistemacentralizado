@@ -77,7 +77,7 @@ function ChecklistConteudo({ abrirNova }: { abrirNova: boolean }) {
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="secondary" onClick={() => setCriandoModelo((v) => !v)}>
                 <PenLine className="w-4 h-4" />
-                {criandoModelo ? "Fechar" : "Novo checklist"}
+                {criandoModelo ? "Fechar" : "Criar ou editar checklist"}
               </Button>
               <Button onClick={() => setPreenchendo(true)} disabled={!activeProject}>
                 <Plus className="w-4 h-4" />
