@@ -8,9 +8,9 @@ import { Alert, Badge, Button, ConfirmDialog, Spinner, useToast } from "@/compon
 import { AprResumo } from "./AprResumo";
 import { AprStatusBadge, RelevanciaBadge, StepIndicator } from "./shared";
 import { riscoBaseParaDraft, StepAtividadesRiscos, StepIdentificacao, StepMedidas } from "./Steps";
-import { validarDraft, type Erros } from "@/lib/apr/validacao";
+import { type AprDraft, type Erros, novaKey, validarDraft } from "@/modules/apr";
+import { type BuscaResposta, type RiscoBase, type SugestaoAtividade } from "@/modules/sst";
 import { adicionarAtividadesSemDuplicar, isAtividadeDuplicada } from "@/modules/apr/domain/activities";
-import { novaKey, type AprDraft, type BuscaResposta, type RiscoBase, type SugestaoAtividade } from "@/lib/apr/types";
 
 type EstadoAssistente = "aguardando" | "pesquisando" | "sugestoes" | "vazio" | "erro" | "revisado";
 

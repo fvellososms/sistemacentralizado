@@ -1,5 +1,5 @@
-import type { AprDraft } from "./types";
-import { isAtividadeDuplicada } from "@/modules/apr/domain/activities";
+import { isAtividadeDuplicada } from "./activities.ts";
+import type { AprDraft } from "./types.ts";
 
 export type Erros = Record<string, string>;
 

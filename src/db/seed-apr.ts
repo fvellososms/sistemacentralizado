@@ -16,7 +16,7 @@ import {
   riscos,
   usuarios,
 } from "@/db/schema";
-import type { Probabilidade, Severidade, TipoControle } from "@/lib/apr/types";
+import type { Probabilidade, Severidade, TipoControle } from "@/modules/sst";
 
 let seeded = false;
 let seeding: Promise<void> | null = null;

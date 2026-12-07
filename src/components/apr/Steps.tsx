@@ -3,22 +3,8 @@
 import { useState } from "react";
 import { Alert, Badge, Button, Input, Select, Textarea } from "@/components/ui";
 import { Autocomplete, NivelBadge, TipoControleBadge, type OpcaoAuto } from "./shared";
-import type { Erros } from "@/lib/apr/validacao";
-import {
-  novaKey,
-  PROBABILIDADE_LABEL,
-  SEVERIDADE_LABEL,
-  TIPO_CONTROLE_LABEL,
-  TIPO_CONTROLE_ORDEM,
-  type AprDraft,
-  type AtividadeDraft,
-  type ControleDraft,
-  type Probabilidade,
-  type RiscoBase,
-  type RiscoDraft,
-  type Severidade,
-  type TipoControle,
-} from "@/lib/apr/types";
+import { type AprDraft, type AtividadeDraft, type ControleDraft, type Erros, type RiscoDraft, novaKey } from "@/modules/apr";
+import { PROBABILIDADE_LABEL, type Probabilidade, type RiscoBase, SEVERIDADE_LABEL, type Severidade, TIPO_CONTROLE_LABEL, TIPO_CONTROLE_ORDEM, type TipoControle } from "@/modules/sst";
 
 export interface StepProps {
   draft: AprDraft;

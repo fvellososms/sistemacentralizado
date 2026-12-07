@@ -1,5 +1,5 @@
 import { withDatabase } from "@/shared/errors/with-database";
-import { todayInSaoPaulo } from "@/modules/workspace/domain/activities";
+import { todayInSaoPaulo } from "@/shared/dates/sao-paulo";
 import { periodStart, lastMonths, INDICATOR_MONTHS_OPTIONS, type ComplianceRow, type FailingItemRow, type LastInspectionRow, type OmRow } from "../domain/indicators";
 import { indicatorsRepository, type IndicatorsRepository } from "../infrastructure/indicators-repository";
 import { defaultNaoConformidadeRepository, type NaoConformidadeRepository } from "../infrastructure/nc-repository";

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Alert, Button, ConfirmDialog, Textarea, useToast } from "@/components/ui";
-import type { AprStatus, Perfil } from "@/lib/apr/types";
+import { type AprStatus, type Perfil } from "@/modules/apr";
 
 export function AprAcoes({
   aprId,

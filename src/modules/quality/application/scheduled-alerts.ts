@@ -13,8 +13,8 @@ import {
 } from "@/modules/notifications/domain/triggers";
 import { getProjects } from "@/modules/projects/application/get-projects";
 import { listManagerIds } from "@/modules/users/application/team";
-import { todayInSaoPaulo } from "@/modules/workspace/domain/activities";
-import { defaultTaskRepository } from "@/modules/workspace/infrastructure/task-repository";
+import { todayInSaoPaulo } from "@/shared/dates/sao-paulo";
+import { defaultTaskRepository } from "@/modules/workspace/server";
 import { complianceByProject, lastInspectionByProject, lowComplianceSites, recurringFailures } from "../domain/indicators";
 import { indicatorsRepository } from "../infrastructure/indicators-repository";
 import { defaultNaoConformidadeRepository } from "../infrastructure/nc-repository";

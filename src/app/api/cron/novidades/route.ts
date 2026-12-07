@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { avisarNovidadesATodos } from "@/modules/changelog/application/avisar-novidades";
+import { avisarNovidadesATodos } from "@/modules/changelog/server";
 import { errorResponse } from "@/shared/http/route-error";
 
 export const dynamic = "force-dynamic";

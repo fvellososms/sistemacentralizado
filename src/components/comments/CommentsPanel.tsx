@@ -94,9 +94,17 @@ export function CommentsPanel({ entity, id }: { entity: CommentEntity; id: numbe
   };
 
   const remove = async (commentId: number) => {
-    const res = await fetch(`/api/comentarios/${commentId}`, { method: "DELETE" });
-    if (!res.ok) return setActionError(await readApiError(res, "Não foi possível excluir o comentário."));
-    reload();
+    setActionError(null);
+    try {
+      const res = await fetch(`/api/comentarios/${commentId}`, { method: "DELETE" });
+      if (!res.ok) throw new Error(await readApiError(res, "Não foi possível excluir o comentário."));
+      reload();
+    } catch (e) {
+      // Without a connection fetch itself fails (a TypeError in every browser): the person still needs to be told.
+      setActionError(
+        e instanceof Error && !(e instanceof TypeError) ? e.message : "Não foi possível excluir o comentário. Verifique a conexão e tente de novo."
+      );
+    }
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {

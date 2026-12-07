@@ -1,15 +1,7 @@
 import React from "react";
 import { Text, View } from "@react-pdf/renderer";
-import { calcularNivel, NIVEL_LABEL, NIVEL_SIMBOLO, type NivelRisco } from "@/lib/apr/risco";
-import {
-  PROBABILIDADE_LABEL,
-  SEVERIDADE_LABEL,
-  STATUS_LABEL,
-  TIPO_CONTROLE_LABEL,
-  TIPO_CONTROLE_ORDEM,
-  type AprDraft,
-  type AprStatus,
-} from "@/lib/apr/types";
+import { type AprDraft, type AprStatus, NIVEL_LABEL, NIVEL_SIMBOLO, type NivelRisco, STATUS_LABEL, calcularNivel } from "@/modules/apr";
+import { PROBABILIDADE_LABEL, SEVERIDADE_LABEL, TIPO_CONTROLE_LABEL, TIPO_CONTROLE_ORDEM } from "@/modules/sst";
 import { buildDocumentCode, buildDocumentFileName, formatDocumentDate, formatDocumentDateTime } from "@/shared/documents/document-meta";
 import {
   DataTable,

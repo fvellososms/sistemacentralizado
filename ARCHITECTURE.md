@@ -27,6 +27,7 @@ src/
 │   ├── rdo/                          # Visões de RDO (Lista, Calendário, Histograma)
 │   ├── rso/                          # Relatório Semanal consolidado
 │   ├── apr/                          # Wizard de APR e Base SST
+│   ├── error.tsx, global-error.tsx   # Telas de erro em português (tela quebrada / layout quebrado)
 │   ├── perfil/                       # Dados funcionais do usuário
 │   └── api/                          # Route Handlers REST (delegam para application)
 │
@@ -40,13 +41,19 @@ src/
 │   │   ├── domain/                   # Cálculos de agregação semanal
 │   │   ├── application/              # Caso de uso getWeeklyRso
 │   │   └── index.ts
-│   ├── apr/                          # Análise Preliminar de Riscos
-│   │   ├── domain/                   # Matriz de risco 3x3, máquina de estados, regras
-│   │   └── index.ts
-│   ├── sst/                          # Base de Conhecimento e Segurança
-│   │   ├── domain/                   # NRs, medidas de controle
-│   │   ├── infrastructure/           # Motor de busca (trigramas) e OpenAI adapter
-│   │   └── index.ts
+│   ├── apr/                          # Análise Preliminar de Riscos (depende de sst, nunca o contrário)
+│   │   ├── domain/                   # Tipos, matriz 3x3, máquina de estados, validação por etapa, permissões, filtros, forma do rascunho
+│   │   ├── application/              # Sessão da APR, casos de uso (criar, editar, enviar, aprovar, reprovar), busca de atividades, base de conhecimento
+│   │   ├── infrastructure/           # Repositórios Drizzle (APR, pessoas e obras da APR, distribuição de risco)
+│   │   ├── index.ts                  # Contrato client-safe (domínio)
+│   │   └── server.ts                 # Contrato de servidor (domínio + casos de uso)
+│   ├── sst/                          # Base de Conhecimento SST (atividades, riscos, medidas de controle)
+│   │   ├── domain/                   # Tipos, busca por trigramas, validação do que o administrador grava
+│   │   ├── application/              # Consultas de autocomplete
+│   │   ├── infrastructure/           # Repositório da base, adaptador OpenAI e carga inicial
+│   │   ├── index.ts                  # Contrato client-safe
+│   │   └── server.ts                 # Contrato de servidor
+│   ├── changelog/                    # Lê o CHANGELOG.md: página Novidades e avisos de atualização
 │   ├── quality/                      # Gestão da Qualidade
 │   │   ├── domain/                   # Cálculo do Índice de Qualidade (RN03)
 │   │   └── index.ts
@@ -75,11 +82,14 @@ src/
 │   └── PdfDownloadButton.tsx         # Botão "Baixar PDF" e downloadPdf()
 │
 ├── shared/                           # Recursos Compartilhados Transversais
-│   ├── photos/                       # Regras puras do editor de anotação de fotos (formas, coordenadas, desfazer)
+│   ├── photos/                       # Editor de anotação de fotos e regra de foto em data URL (limite de 5 MB)
+│   ├── dates/                        # Hoje em São Paulo e validação de data ISO
+│   ├── sst/                          # Vocabulário comum à base SST e à APR (níveis, tipos de controle)
+│   ├── health/                       # Regra do aviso quando o banco ou a conexão falham
 │   ├── documents/                    # Regras puras dos documentos (código, nome do arquivo, datas)
 │   ├── components/                   # AppLayout, TopHeader, Sidebar, BottomNav, ui.tsx
 │   ├── errors/                       # AppError padronizado, withDatabase (503 quando o banco cai)
-│   ├── security/                     # Hash de senha (scrypt), sessão assinada (HMAC) e regras de acesso às rotas
+│   ├── security/                     # Hash de senha (scrypt), sessão assinada (HMAC), leitura da sessão do cookie e regras de acesso às rotas
 │   └── types/                        # Tipos utilitários globais
 │
 ├── context/                          # Estado Reativo Global de Interface
@@ -93,7 +103,7 @@ src/
 ---
 
 ### Checklists de equipamentos (`src/modules/checklists`)
-Absorvido do FVCheck (Streamlit, Davi Mello Ferreira, em colaboração com a FVelloso). Os modelos vêm de CSV e cada inspeção guarda cópia das perguntas. Fotos ficam em bucket privado do Supabase Storage (`SUPABASE_SECRET_KEY`) e são servidas por rota autenticada. O PDF (`components/documents/checklist-document.tsx`) reproduz o layout original. A logo do cabeçalho vem de `public/logos-clientes/`, pela empresa vinculada à obra.
+Absorvido do FVCheck (Streamlit, Davi Mello Ferreira, em colaboração com a FVelloso). Os modelos vêm de CSV, colados ou importados no painel **Novo checklist** (administradores substituem modelos pelo nome e importam vários arquivos; qualquer usuário logado cria só modelos com nome novo, por `POST /api/qualidade/checklists/modelos`), e cada inspeção guarda cópia das perguntas. Fotos ficam em bucket privado do Supabase Storage (`SUPABASE_SECRET_KEY`) e são servidas por rota autenticada. O PDF (`components/documents/checklist-document.tsx`) reproduz o layout original. A logo do cabeçalho vem de `public/logos-clientes/`, pela empresa vinculada à obra.
 
 **OM automática:** ao salvar a inspeção, cada item "Não conforme" abre uma OM (`application/inspection-oms.ts`, regras em `domain/failed-items.ts`): tipo SST, grau médio, prazo de 7 dias. O responsável é o usuário ativo com o nome do gerente da obra, ou, na falta dele, quem inspecionou. A chave `origem` (`insp:<inspeção>:<item>`, coluna única em `nao_conformidades`) impede duplicar ao reenviar. Não há e-mail por item: o responsável recebe um aviso no sino. A falha dessa etapa nunca derruba o salvamento da inspeção.
 
@@ -119,8 +129,9 @@ Tabela `notificacoes` e sino no cabeçalho (`components/notifications/Notificati
 | Colaborador sem tarefa nova há 7 dias | Gestores | cron diário |
 | OM encerrada, reaberta ou com prazo prorrogado | Quem registrou (achado pelo nome) | `quality/application/nao-conformidades.ts` |
 | Obra em andamento sem inspeção há mais de 30 dias; conformidade do mês abaixo de 90% (mínimo de 10 itens); item que reprovou 3 vezes ou mais no mês na mesma obra | Gestores | cron diário (`quality/application/scheduled-alerts.ts`) |
-| APR enviada para aprovação | Gestores | `api/apr/[id]/acao` |
-| APR aprovada ou reprovada | Autor (liga a tabela antiga `usuarios` ao login pelo e-mail) | `api/apr/[id]/acao` |
+| APR enviada para aprovação | Gestores | `apr/application/aprs.ts` (`executarAcaoApr`) |
+| APR aprovada ou reprovada | Autor (liga a tabela antiga `usuarios` ao login pelo e-mail) | `apr/application/aprs.ts` (`executarAcaoApr`) |
+| Versão nova do sistema publicada (CHANGELOG com data) | Todos os usuários ativos, uma vez por versão | `changelog/application/avisar-novidades.ts` |
 | Usuário bloqueado por tentativas de login; usuário criado ou desativado | Gestores | `users/application/user-notices.ts` |
 | Lembrete pessoal na hora marcada | O próprio usuário | gerado a cada consulta do sino (`syncDueReminders`), um aviso por lembrete |
 | Resumo semanal (sexta-feira): tarefas concluídas e atrasadas, OMs registradas e em aberto | Gestores | cron diário, só às sextas; um por semana |
@@ -136,6 +147,27 @@ Tabela `comentarios` (entidades `task` e `om`), exclusão lógica. A menção é
 
 ### Editor de fotos (`src/shared/photos`, `components/PhotoAnnotator.tsx`)
 Código próprio, sem biblioteca. As regras puras (formas, coordenadas em pixels da imagem, desfazer) ficam em `shared/photos/annotation.ts`. O componente desenha num canvas com o tamanho real da foto e exporta JPEG, então as marcações fazem parte da imagem. Disponível no checklist, RDO, visitas, OM nova e evidência de OM. Só edita foto ainda não salva.
+
+### Regras de dependência entre módulos
+- **Sem ciclos:** nenhum módulo depende, direta ou indiretamente, de outro que dependa dele. Foi verificado por mapa de imports (grupos cíclicos: nenhum). Os três ciclos antigos (`audit`↔`users`, `quality`↔`workspace`, `changelog`↔`notifications`) foram desfeitos movendo para `shared/` o que os dois lados precisavam: leitura da sessão assinada (`shared/security/current-session.ts`), "hoje" em São Paulo (`shared/dates`) e a regra de foto em data URL (`shared/photos/image-data-url.ts`). `changelog` depende de `notifications`, e nunca o contrário.
+- **Sentido das dependências:** `apr` → `sst`, `workspace`, `notifications`, `users`, `projects`; `quality` → `workspace`, `notifications`, `users`; `checklists` → `quality`. `shared/` não conhece módulos funcionais.
+- **Porta de entrada:** outro módulo importa `@/modules/<x>` (client-safe) ou `@/modules/<x>/server`, não `application/` nem `infrastructure/`. Ainda existem atalhos antigos fora da APR; novos não devem ser criados.
+- **Domínio e testes:** o runner do Node não resolve `@/`, então arquivos de `domain/` importam por caminho relativo com `.ts` (inclusive de `shared/`). Importe apenas **tipos** de outro módulo com `import type` pelo alias.
+- **Núcleo compartilhado (`shared/sst`):** o vocabulário de probabilidade, severidade e tipo de controle é usado pela base SST e pela APR; fica em `shared` para os dois módulos não dependerem um do outro por tipos.
+
+### APR (`src/modules/apr`) e base SST (`src/modules/sst`)
+A migração para módulos está concluída: não existem mais `src/lib/apr` nem `src/db/session.ts`. Rotas e telas chamam `@/modules/apr/server` (casos de uso) ou `@/modules/apr` (tipos, matriz, validação e permissões, seguros para o navegador).
+- **Quem pode o quê** (`domain/permissions.ts`): só o autor ou o administrador SST edita e envia; só o perfil aprovador aprova ou reprova; só o administrador SST mantém a base. APR aguardando ou aprovada é travada.
+- **Transições atômicas** (`infrastructure/apr-repository.ts`): enviar, aprovar e reprovar são um único `UPDATE` que só vale se o status atual for o esperado, e salvar o rascunho trava a linha (`SELECT … FOR UPDATE`). Assim, duas decisões simultâneas não passam juntas (uma APR aprovada nunca vira reprovada) e um envio não se perde por uma edição ao mesmo tempo. O código `APR-AAAA-NNNN` usa a unicidade do banco e tenta o próximo número em caso de colisão.
+- **Entradas validadas antes do banco:** o rascunho passa por `domain/draft-input.ts` (formato, vocabulário, tamanhos), os filtros da lista por `domain/filters.ts` e o que o administrador grava na base por `sst/domain/base-items.ts`. Antes, valores inválidos viravam erro 500 do banco.
+- **Rotas finas:** `api/apr/*` e `api/base` só leem o pedido, chamam o caso de uso e gravam a auditoria. `getUsuarioAtual` continua ligando o login ao perfil da tabela `usuarios` pelo e-mail; o cookie `fv_obra` guarda a obra da APR, e `fv_usuario` não é mais lido.
+
+### Novidades e avisos de atualização (`src/modules/changelog`)
+O `CHANGELOG.md` é a fonte: `parseChangelog` (puro) lê as versões (`## [AAAA-MM-DD] Nome opcional`) e as seções; a seção **Técnico** nunca chega ao usuário. A página `/dashboard/novidades` consome `GET /api/novidades`. Cada versão publicada (com data, a partir de 03/12/2026) vira um aviso no sino por pessoa, uma única vez (`chave` `novidade:<data>`): ao consultar o sino (`syncNovidades`) e, quando o CHANGELOG muda na `main`, pelo workflow `.github/workflows/novidades.yml`, que chama `POST /api/cron/novidades` (protegido por `CRON_SECRET`; secrets `APP_URL` e `CRON_SECRET` no GitHub).
+
+### Falhas e avisos ao usuário
+- `app/error.tsx` e `app/global-error.tsx` substituem a página de erro genérica por uma mensagem em português com "Tentar novamente" e o código do erro. O `global-error` usa só HTML e estilo embutido.
+- `DatabaseStatusBanner` (no `AppLayout`) consulta `/api/health` ao abrir, a cada minuto e ao voltar o foco, e avisa quando o banco ou a conexão falham, porque várias listas voltam vazias nessa situação. **Limite:** não detecta tabela ausente com o banco no ar.
 
 ## 3. Responsabilidade das Camadas
 
@@ -191,11 +223,15 @@ npm run typecheck
 - `src/modules/notifications/domain/notifications.test.ts` e `triggers.test.ts`: avisos aos gestores, duplicidade e todos os gatilhos.
 - `src/modules/comments/domain/comments.test.ts`: menções, digitação de `@`, destinatários e e-mail.
 - `src/shared/photos/annotation.test.ts`: geometria e desfazer do editor de fotos.
+- `src/shared/health/database-status.test.ts`: qual aviso aparece para banco fora do ar, erro do banco e falta de conexão.
+- `src/modules/apr/domain/` (`permissions`, `filters`, `draft-input`, `validation`): permissões, filtros da lista, forma do rascunho e validação por etapa.
+- `src/modules/sst/domain/` (`base-items`, `search`): validação do que o administrador grava na base e a busca de atividades.
+- `src/modules/changelog/domain/changelog.test.ts`: leitura do CHANGELOG, nomes de versão e seção Técnico oculta.
 
-O runner do Node não resolve o alias `@/`, então os testes cobrem só `domain/` (imports relativos). Casos de uso e consultas foram verificados em Postgres descartável, nunca no banco de produção.
+O runner do Node não resolve o alias `@/`, então os testes cobrem só `domain/` (imports relativos). Casos de uso e consultas foram verificados em Postgres descartável, nunca no banco de produção: a APR foi validada pelas rotas HTTP reais (76 verificações, incluindo disputas simultâneas) contra uma cópia do app sem arquivos `.env`.
 
 ### Migrações
-Não rode `drizzle-kit migrate` contra produção sem o responsável. A migração `0019_comentarios_notificacoes_origem.sql` só cria as tabelas `comentarios` e `notificacoes` e a coluna `origem`; aplique antes do deploy.
+Não rode `drizzle-kit migrate` contra produção sem o responsável. A migração `0019_comentarios_notificacoes_origem.sql` (tabelas `comentarios` e `notificacoes` e coluna `origem`) já está aplicada em produção.
 
 ---
 

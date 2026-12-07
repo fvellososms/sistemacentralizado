@@ -1,9 +1,9 @@
 "use client";
 
 import { Badge } from "@/components/ui";
-import { formatarData } from "@/lib/apr/format";
+import { type AprDraft, formatarData } from "@/modules/apr";
+import { PROBABILIDADE_LABEL, SEVERIDADE_LABEL, TIPO_CONTROLE_ORDEM } from "@/modules/sst";
 import { NivelBadge, TipoControleBadge } from "./shared";
-import { PROBABILIDADE_LABEL, SEVERIDADE_LABEL, TIPO_CONTROLE_ORDEM, type AprDraft } from "@/lib/apr/types";
 
 /** Declared outside AprResumo so React keeps the same component between renders. */
 function Secao({

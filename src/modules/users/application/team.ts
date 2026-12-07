@@ -28,6 +28,17 @@ export async function resolveTeamMember(id: unknown, repo: UserRepository = defa
 export const teamNameKey = (name: string) =>
   normalizeEmail(name.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " "));
 
+/** The active user with this e-mail (case ignored), or null. */
+export async function findActiveUserByEmail(email: string, repo: UserRepository = defaultUserRepository): Promise<{ id: number } | null> {
+  const row = await repo.findByEmail(normalizeEmail(email));
+  return row?.active ? { id: row.id } : null;
+}
+
+/** Everyone who can log in: the audience of notices addressed to all users. */
+export async function listActiveUserIds(repo: UserRepository = defaultUserRepository): Promise<number[]> {
+  return (await repo.list()).filter((u) => u.active).map((u) => u.id);
+}
+
 /** Managers are the active administrators: they receive the system alerts. */
 export async function listManagerIds(repo: UserRepository = defaultUserRepository): Promise<number[]> {
   return (await repo.list()).filter((u) => u.active && u.accessLevel === "admin").map((u) => u.id);

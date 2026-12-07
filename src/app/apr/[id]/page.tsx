@@ -6,9 +6,8 @@ import { AprAcoes } from "@/components/apr/AprAcoes";
 import { AprPdfButton } from "@/components/apr/AprPdfButton";
 import { AprResumo } from "@/components/apr/AprResumo";
 import { AprStatusBadge } from "@/components/apr/shared";
-import { formatarData } from "@/lib/apr/format";
-import { carregarApr } from "@/lib/apr/repo";
-import { getUsuarioAtual } from "@/db/session";
+import { formatarData } from "@/modules/apr";
+import { carregarApr, getUsuarioAtual } from "@/modules/apr/server";
 import { DATABASE_UNAVAILABLE_MESSAGE } from "@/shared/errors/database-errors";
 
 export const dynamic = "force-dynamic";

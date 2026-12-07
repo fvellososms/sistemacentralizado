@@ -1,4 +1,4 @@
-import { getSessionUser } from "@/modules/users/application/session";
+import { getSessionUser } from "@/shared/security/current-session";
 import { isRepeatedEntry, type AuditEntry } from "../domain/actions";
 import { defaultAuditRepository } from "../infrastructure/audit-repository";
 import { recordAudit } from "./audit";

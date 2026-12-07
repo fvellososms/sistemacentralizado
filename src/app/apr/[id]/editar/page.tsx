@@ -1,17 +1,33 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { AppLayout } from "@/components/AppLayout";
+import { Alert } from "@/components/ui";
 import { AprWizard } from "@/components/apr/AprWizard";
 import { AprPdfButton } from "@/components/apr/AprPdfButton";
-import { carregarApr } from "@/lib/apr/repo";
-import { getUsuarioAtual } from "@/db/session";
+import { carregarApr, getUsuarioAtual } from "@/modules/apr/server";
+import { DATABASE_UNAVAILABLE_MESSAGE } from "@/shared/errors/database-errors";
 
 export const dynamic = "force-dynamic";
 
 export default async function EditarAprPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [a, usuario] = await Promise.all([carregarApr(Number(id)), getUsuarioAtual()]);
-  if (!a) notFound();
+  const [a, usuario] = await Promise.all([
+    carregarApr(Number(id)).catch((error: unknown) => {
+      console.warn("Edição da APR: falha ao consultar o banco.", error);
+      return undefined;
+    }),
+    getUsuarioAtual(),
+  ]);
+  if (a === null) notFound();
+  // Without the database the page still opens (with a notice) instead of crashing.
+  if (!a) {
+    return (
+      <AppLayout>
+        <Alert tone="warning" title="Não foi possível carregar a APR">{DATABASE_UNAVAILABLE_MESSAGE}</Alert>
+        <Link href="/apr" className="text-[13px] font-medium text-slate-600 hover:underline">Voltar à lista</Link>
+      </AppLayout>
+    );
+  }
   if (a.status === "aprovada" || a.status === "aguardando_aprovacao") redirect(`/apr/${a.id}`);
 
   const obraNome = a.obraCodigo ? `${a.obraCodigo} · ${a.obraNome}` : a.obraNome;

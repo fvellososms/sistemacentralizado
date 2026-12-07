@@ -1,4 +1,4 @@
-import { getRiskDistribution } from "@/modules/apr";
+import { getRiskDistribution } from "@/modules/apr/server";
 
 export const dynamic = "force-dynamic";
 

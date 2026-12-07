@@ -1,4 +1,4 @@
-import type { Relevancia } from "./types";
+import type { Relevancia } from "./types.ts";
 
 // ---------------------------------------------------------------------------
 // Normalização de texto

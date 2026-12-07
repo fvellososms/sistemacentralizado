@@ -1,5 +1,5 @@
-export type Probabilidade = "baixa" | "media" | "alta";
-export type Severidade = "leve" | "moderada" | "grave";
+import type { Probabilidade, Severidade } from "../../../shared/sst/vocabulary.ts";
+
 export type NivelRisco = "baixo" | "moderado" | "alto" | "critico";
 
 const P: Record<Probabilidade, number> = { baixa: 1, media: 2, alta: 3 };
@@ -27,18 +27,10 @@ export const NIVEL_LABEL: Record<NivelRisco, string> = {
   critico: "Crítico",
 };
 
+/** Textual symbol, so the level does not depend on color alone (accessibility). */
 export const NIVEL_SIMBOLO: Record<NivelRisco, string> = {
   baixo: "I",
   moderado: "II",
   alto: "III",
   critico: "IV",
 };
-
-export function isProbabilidade(v: unknown): v is Probabilidade {
-  return v === "baixa" || v === "media" || v === "alta";
-}
-
-export function isSeveridade(v: unknown): v is Severidade {
-  return v === "leve" || v === "moderada" || v === "grave";
-}
-

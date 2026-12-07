@@ -2,18 +2,8 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Badge, Spinner, type Tone } from "@/components/ui";
-import { calcularNivel, NIVEL_LABEL, NIVEL_SIMBOLO } from "@/lib/apr/risco";
-import {
-  PROBABILIDADE_LABEL,
-  SEVERIDADE_LABEL,
-  STATUS_LABEL,
-  TIPO_CONTROLE_LABEL,
-  type AprStatus,
-  type Probabilidade,
-  type Relevancia,
-  type Severidade,
-  type TipoControle,
-} from "@/lib/apr/types";
+import { type AprStatus, NIVEL_LABEL, NIVEL_SIMBOLO, STATUS_LABEL, calcularNivel } from "@/modules/apr";
+import { PROBABILIDADE_LABEL, type Probabilidade, type Relevancia, SEVERIDADE_LABEL, type Severidade, TIPO_CONTROLE_LABEL, type TipoControle } from "@/modules/sst";
 
 // ---------------------------------------------------------------------------
 // Status da APR

@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { AppError } from "@/shared/errors/AppError";
+import { requireSession, type SessionUser } from "@/shared/security/current-session";
 import { isDatabaseUnavailableError } from "@/shared/errors/database-errors";
 import {
   SESSION_COOKIE,
@@ -9,7 +10,6 @@ import {
   renewSessionClaims,
   sessionCookieOptions,
   signSession,
-  verifySession,
   type SessionClaims,
 } from "@/shared/security/session-token";
 import { DEFAULT_PROFILE } from "../domain/constants";
@@ -18,13 +18,8 @@ import { defaultUserRepository, type UserRepository } from "../infrastructure/us
 
 export const MAIN_ADMIN_EMAIL = DEFAULT_PROFILE.email;
 
-export interface SessionUser {
-  id: number;
-  name: string;
-  email: string;
-  accessLevel: "admin" | "usuario";
-  mustChangePassword: boolean;
-}
+// Reading the signed session lives in shared (audit and others need it without depending on users); re-exported here.
+export { getSessionUser, requireSession, type SessionUser } from "@/shared/security/current-session";
 
 /** Fingerprint of the user's current password, or undefined when the database cannot be read. */
 async function currentPasswordFingerprint(userId: number, repo: UserRepository): Promise<string | undefined> {
@@ -54,26 +49,6 @@ export async function issueSession(user: SessionUser, repo: UserRepository = def
 export async function clearSession(): Promise<void> {
   const store = await cookies();
   store.set(SESSION_COOKIE, "", sessionCookieOptions(0));
-}
-
-/** Session from the signed cookie, without touching the database. */
-export async function getSessionUser(): Promise<SessionUser | null> {
-  const store = await cookies();
-  const claims = await verifySession(store.get(SESSION_COOKIE)?.value, await getSessionSecret());
-  if (!claims) return null;
-  return {
-    id: claims.uid,
-    name: claims.name,
-    email: claims.email,
-    accessLevel: claims.lvl,
-    mustChangePassword: Boolean(claims.mcp),
-  };
-}
-
-export async function requireSession(): Promise<SessionUser> {
-  const user = await getSessionUser();
-  if (!user) throw AppError.unauthorized("Sessão expirada. Entre novamente.");
-  return user;
 }
 
 /**

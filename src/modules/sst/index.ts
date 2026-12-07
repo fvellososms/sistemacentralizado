@@ -1,4 +1,5 @@
-export * from "@/lib/apr/base";
-export * from "@/lib/apr/search";
-export * from "@/lib/apr/ia";
-
+// Client-safe contract: vocabulary, search rules and the validation of administrator input.
+export * from "./domain/types";
+export * from "./domain/search";
+export * from "./domain/base-items";
+export type { BaseDados } from "./infrastructure/base-repository";

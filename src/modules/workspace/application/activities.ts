@@ -1,6 +1,6 @@
 import { AppError } from "@/shared/errors/AppError";
 import { withDatabase } from "@/shared/errors/with-database";
-import { NC_FOTO_MAX_BYTES, parseImageDataUrl } from "@/modules/quality/domain/non-conformities";
+import { PHOTO_MAX_BYTES, parseImageDataUrl } from "@/shared/photos/image-data-url";
 import { listTeamMembers, resolveTeamMember, teamNameKey } from "@/modules/users/application/team";
 import {
   VISIT_PHOTOS_MAX,
@@ -39,7 +39,7 @@ function validatePhotos(photos: unknown): string[] | undefined {
   for (const photo of photos) {
     const parsed = typeof photo === "string" ? parseImageDataUrl(photo) : null;
     if (!parsed) throw new AppError("As fotos devem ser imagens JPEG, PNG ou WebP.", 422, "ATIVIDADE_INVALIDA");
-    if (parsed.bytes > NC_FOTO_MAX_BYTES) throw new AppError("Cada foto deve ter até 5 MB.", 422, "ATIVIDADE_INVALIDA");
+    if (parsed.bytes > PHOTO_MAX_BYTES) throw new AppError("Cada foto deve ter até 5 MB.", 422, "ATIVIDADE_INVALIDA");
   }
   return photos as string[];
 }

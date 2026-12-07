@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { listMyNotices, markMyNoticesRead, syncNovidades } from "@/modules/notifications/server";
+import { syncNovidades } from "@/modules/changelog/server";
+import { listMyNotices, markMyNoticesRead } from "@/modules/notifications/server";
 import { requireSession } from "@/modules/users/server";
 import { syncDueReminders } from "@/modules/workspace/server";
 import { errorResponse } from "@/shared/http/route-error";
