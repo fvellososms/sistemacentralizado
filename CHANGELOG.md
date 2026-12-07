@@ -31,6 +31,8 @@ Escreva em linguagem simples: frases curtas, sem nomes de tabelas, bibliotecas o
 - APR: se o envio para aprovação e uma edição acontecerem juntos, o envio não se perde mais.
 - APR: filtros da lista com data ou situação inválidas são ignorados, em vez de dar erro; a tela de edição abre com um aviso se o banco estiver fora do ar.
 - Base de conhecimento da APR: dados inválidos agora voltam com uma mensagem clara, em vez de erro genérico.
+- APR: ao escolher um risco da lista sem conexão (ou com erro do servidor), aparece um aviso em vez de nada acontecer.
+- Login: se o navegador estiver com o armazenamento cheio ou bloqueado, a entrada não é mais recusada por isso.
 
 ### Técnico
 - Migração da APR: o código de `src/lib/apr` e `src/db/session.ts` foi para `modules/apr` e `modules/sst`, e os três ciclos entre módulos (audit/users, quality/workspace, changelog/notifications) foram desfeitos. Validado com 365 testes e 76 verificações pelas rotas HTTP, em banco descartável.

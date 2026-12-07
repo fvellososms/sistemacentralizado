@@ -56,7 +56,12 @@ export default function LoginPage() {
           loggedAt: new Date().toISOString(),
         };
 
-        localStorage.setItem("rdo_user_session", JSON.stringify(sessionPayload));
+        try {
+          localStorage.setItem("rdo_user_session", JSON.stringify(sessionPayload));
+        } catch {
+          // Storage full or blocked: the login already happened (the session is the server cookie) and the profile
+          // is read again from the server, so this local copy is optional and must not turn into a login error.
+        }
         setProfile(mergeUserProfile(DEFAULT_PROFILE, sessionPayload));
       } else if (data.profile) {
         setProfile(data.profile);
