@@ -37,6 +37,7 @@ Escreva em linguagem simples: frases curtas, sem nomes de tabelas, bibliotecas o
 - Login: se o navegador estiver com o armazenamento cheio ou bloqueado, a entrada não é mais recusada por isso.
 
 ### Técnico
+- Portal de Documentos (em desenvolvimento, ainda sem tela): regras, APIs em `/api/documentos` e migração 0021, que cria o schema `portal_docs`. Não altera nenhuma tabela existente.
 - Migração 0020 (tabela `workspace_activity_collaborators`, colaboradores adicionais da visita): aplicar antes de usar vários colaboradores. Sem ela, a lista continua aparecendo e visitas com um colaborador seguem gravando; salvar uma visita com mais de um mostra o aviso "falta aplicar uma atualização do banco".
 - Migração da APR: o código de `src/lib/apr` e `src/db/session.ts` foi para `modules/apr` e `modules/sst`, e os três ciclos entre módulos (audit/users, quality/workspace, changelog/notifications) foram desfeitos. Validado com 365 testes e 76 verificações pelas rotas HTTP, em banco descartável.
 - Aviso de novidades: ao mudar o CHANGELOG.md na `main`, o workflow `.github/workflows/novidades.yml` chama `/api/cron/novidades`. Precisa dos secrets `APP_URL` (sem barra no final) e `CRON_SECRET` no GitHub.

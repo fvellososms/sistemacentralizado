@@ -1,6 +1,6 @@
 # Portal de Documentos: diagnóstico e proposta
 
-Status: **aguardando aprovação**. Nada foi alterado no código nem no banco.
+Status: **aprovada, em desenvolvimento**. Feitos: regras, banco (migração 0021, ainda não aplicada em produção) e APIs que não dependem de arquivos. Faltam o OneDrive e as telas.
 
 ## 1. Arquitetura atual
 
@@ -88,7 +88,8 @@ Para extrair no futuro: o contrato é `server.ts`, e as ligações externas são
 | `documentos_esperados` | project_id, subcategoria_id, nome, documento_id |
 | `uploads` | envios em andamento (sessão cifrada, bytes recebidos, quem enviou) |
 | `acoes` | usuario_id, nome, ação, entidade, id, data e hora, detalhes; só aceita inclusão (gatilho) |
-| `configuracoes` | project_id, dias de alerta, tamanho máximo, tipos permitidos, módulo ativo |
+| `configuracoes` | módulo ativo, tamanho máximo, tipos permitidos |
+| `configuracoes_empreendimento` | project_id, dias de alerta |
 | `integracao_microsoft` | tokens cifrados, conta conectada, drive |
 
 O schema `portal_docs` não é exposto pela API de dados do Supabase. A RLS fica ligada nas tabelas, sem políticas, como segunda barreira; o acesso é só pelo servidor, que verifica o perfil a cada pedido.
@@ -174,7 +175,7 @@ Nenhuma tabela existente é alterada. A migração só cria schema, papel, tabel
 
 | Risco | Tratamento |
 |---|---|
-| Espaço do OneDrive acabar (a conta pessoal gratuita tem 5 GB) | Verificar o plano antes de publicar; mostrar o uso na Administração |
+| Espaço do OneDrive acabar (a conta usada tem 1 TB) | Mostrar o uso na Administração |
 | Alguém mexer nos arquivos direto no OneDrive | Conta dedicada; o hash acusa alteração |
 | Token ou `client secret` expirar | Aviso na Administração e botão de reconectar |
 | Testes locais atingirem produção (`.env.local` aponta para ela) | Testar em Postgres descartável e com OneDrive simulado; teste real só numa pasta de teste |
