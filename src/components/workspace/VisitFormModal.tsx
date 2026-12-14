@@ -12,6 +12,7 @@ import {
   VISIT_PHOTOS_MAX,
   VISIT_STATUS,
   VISIT_TYPES,
+  participantsOf,
   todayInSaoPaulo,
   validateActivity,
   type Activity,
@@ -20,7 +21,7 @@ import {
   type VisitStatus,
   type VisitType,
 } from "@/modules/workspace";
-import { CollaboratorSelect } from "./CollaboratorSelect";
+import { CollaboratorsPicker } from "./CollaboratorsPicker";
 import { ModalShell, inputClass, labelClass, readApiError } from "./shared";
 import type { TeamMember } from "./api";
 
@@ -46,7 +47,7 @@ export function VisitFormModal({
     occurredOn: visit?.occurredOn ?? today,
     status: (visit?.status as VisitStatus) ?? "realizada",
     visitType: visit?.visitType ?? "tecnica",
-    collaboratorId: visit?.collaboratorId ?? defaultCollaboratorId,
+    collaboratorIds: visit ? participantsOf(visit).flatMap((p) => (p.id ? [p.id] : [])) : defaultCollaboratorId ? [defaultCollaboratorId] : [],
     company: visit?.company ?? "",
     projectId: visit?.projectId ?? null,
     projectName: visit?.projectName ?? null,
@@ -118,7 +119,8 @@ export function VisitFormModal({
       const res = await fetch(visit ? `/api/espaco-trabalho/atividades/${visit.id}` : "/api/espaco-trabalho/atividades", {
         method: visit ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, source: "visita", photos }),
+        // collaboratorId (the first) keeps the request readable by the older API contract
+        body: JSON.stringify({ ...form, collaboratorId: form.collaboratorIds?.[0] ?? null, source: "visita", photos }),
       });
       if (!res.ok) throw new Error(await readApiError(res, "Falha ao salvar a visita."));
       onSaved(visit ? "Visita atualizada." : form.status === "agendada" ? "Visita agendada." : "Visita registrada.");
@@ -185,13 +187,16 @@ export function VisitFormModal({
           {error("visitType")}
         </div>
         <div>
-          <label htmlFor="visita-colaborador" className={labelClass}>Colaborador *</label>
-          <CollaboratorSelect
+          <label htmlFor="visita-colaborador" className={labelClass}>Colaboradores *</label>
+          <CollaboratorsPicker
             id="visita-colaborador"
             team={team}
-            value={form.collaboratorId}
-            current={visit ? { id: visit.collaboratorId, name: visit.collaborator } : undefined}
-            onChange={(id) => set("collaboratorId", id)}
+            selected={form.collaboratorIds ?? []}
+            current={visit ? participantsOf(visit) : undefined}
+            onChange={(ids) => {
+              set("collaboratorIds", ids);
+              setErrors((e) => ({ ...e, collaboratorId: undefined })); // the error is shown under this field
+            }}
             className={field("collaboratorId")}
           />
           {error("collaboratorId")}

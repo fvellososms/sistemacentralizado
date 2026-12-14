@@ -15,6 +15,7 @@ Escreva em linguagem simples: frases curtas, sem nomes de tabelas, bibliotecas o
 - Você pode criar um checklist novo colando as perguntas direto no sistema, sem precisar de arquivo. Antes de salvar, a tela mostra as perguntas encontradas. Na mesma tela dá para importar um arquivo CSV.
 - Qualquer usuário pode **editar um checklist que já existe**: escolha-o na lista para carregar as perguntas, mude o que precisar e clique em Substituir checklist (o mesmo vale ao colar ou importar com o mesmo nome, e o sistema pede a confirmação). As inspeções já feitas não mudam, e a alteração fica registrada no histórico de ações com quem fez e quantas perguntas havia antes e depois.
 - Nova página **Novidades**, para ver o que mudou no sistema.
+- Uma visita agora pode ter **mais de um colaborador**: no formulário, escolha cada pessoa na lista e remova quem não foi. Nas listas aparece o primeiro nome com "+2" (o texto completo aparece ao passar o mouse), o filtro por colaborador encontra a visita por qualquer um deles e a exportação traz todos os nomes. As visitas antigas continuam como estavam.
 - Se o banco de dados ou a conexão falhar, aparece um aviso no topo das telas explicando que as listas podem estar vazias ou desatualizadas, com um botão para verificar de novo.
 - Se uma tela quebrar, em vez da página de erro genérica você vê uma mensagem em português, com os botões "Tentar novamente" e "Ir para o início".
 - A cada atualização publicada, todas as pessoas recebem um aviso no sino.
@@ -36,6 +37,7 @@ Escreva em linguagem simples: frases curtas, sem nomes de tabelas, bibliotecas o
 - Login: se o navegador estiver com o armazenamento cheio ou bloqueado, a entrada não é mais recusada por isso.
 
 ### Técnico
+- Migração 0020 (tabela `workspace_activity_collaborators`, colaboradores adicionais da visita): aplicar antes de usar vários colaboradores. Sem ela, a lista continua aparecendo e visitas com um colaborador seguem gravando; salvar uma visita com mais de um mostra o aviso "falta aplicar uma atualização do banco".
 - Migração da APR: o código de `src/lib/apr` e `src/db/session.ts` foi para `modules/apr` e `modules/sst`, e os três ciclos entre módulos (audit/users, quality/workspace, changelog/notifications) foram desfeitos. Validado com 365 testes e 76 verificações pelas rotas HTTP, em banco descartável.
 - Aviso de novidades: ao mudar o CHANGELOG.md na `main`, o workflow `.github/workflows/novidades.yml` chama `/api/cron/novidades`. Precisa dos secrets `APP_URL` (sem barra no final) e `CRON_SECRET` no GitHub.
 - O `.env.local` aponta para o banco de produção: testar a criação de checklist ou as migrações localmente grava em produção.

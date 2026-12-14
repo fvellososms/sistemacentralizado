@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { isDatabaseUnavailableError } from "./database-errors.ts";
+import { isDatabaseUnavailableError, isMissingRelationError } from "./database-errors.ts";
 
 describe("isDatabaseUnavailableError", () => {
   it("detects Supabase pooler error for paused or missing project", () => {
@@ -39,3 +39,20 @@ describe("isDatabaseUnavailableError", () => {
     assert.equal(isDatabaseUnavailableError("ENOTFOUND"), false);
   });
 });
+
+describe("isMissingRelationError", () => {
+  it("detects a table that does not exist yet, even wrapped in a cause", () => {
+    const pgError = Object.assign(new Error('relation "x" does not exist'), { code: "42P01" });
+    assert.equal(isMissingRelationError(pgError), true);
+    assert.equal(isMissingRelationError(new Error('Failed query: select 1', { cause: pgError })), true);
+  });
+
+  it("does not mistake other failures for a missing table", () => {
+    assert.equal(isMissingRelationError(Object.assign(new Error("duplicate key"), { code: "23505" })), false);
+    assert.equal(isMissingRelationError(Object.assign(new Error("refused"), { code: "ECONNREFUSED" })), false);
+    assert.equal(isMissingRelationError(new Error("qualquer erro")), false);
+    assert.equal(isMissingRelationError(null), false);
+    assert.equal(isMissingRelationError("42P01"), false);
+  });
+});
+

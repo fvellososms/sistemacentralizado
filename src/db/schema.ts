@@ -444,6 +444,23 @@ export const workspaceActivities = pgTable(
   ]
 );
 
+// Colaboradores adicionais de uma visita. O primeiro colaborador fica em workspace_activities (como sempre foi);
+// os demais ficam aqui. Visitas com um só colaborador não usam esta tabela.
+export const workspaceActivityCollaborators = pgTable(
+  "workspace_activity_collaborators",
+  {
+    id: serial("id").primaryKey(),
+    activityId: integer("activity_id").notNull().references(() => workspaceActivities.id, { onDelete: "cascade" }),
+    collaboratorId: integer("collaborator_id").references(() => userProfiles.id, { onDelete: "set null" }), // usuário do sistema
+    collaborator: varchar("collaborator", { length: 180 }).notNull(), // nome (cópia do usuário)
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [
+    index("workspace_activity_collaborators_activity_idx").on(t.activityId),
+    uniqueIndex("workspace_activity_collaborators_unique_idx").on(t.activityId, t.collaboratorId),
+  ]
+);
+
 // Fotos das visitas, fora da tabela de atividades para não pesar nas listas.
 export const workspaceVisitPhotos = pgTable(
   "workspace_visit_photos",

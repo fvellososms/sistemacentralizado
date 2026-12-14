@@ -2,15 +2,20 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   activitiesToCsv,
+  distinctParticipantNames,
   distinctValues,
   filterActivities,
   groupQuantities,
   isIsoDate,
   normalizeActivity,
+  participantIds,
+  participantNames,
+  participantsOf,
   statusLabel,
   summarizeActivities,
   todayInSaoPaulo,
   upcomingVisits,
+  VISIT_COLLABORATORS_MAX,
   validateActivity,
   weeklyTrend,
   type ActivityInput,
@@ -190,3 +195,61 @@ describe("Workspace Activity Rules", () => {
     assert.equal(statusLabel("agendada"), "Agendada");
   });
 });
+
+describe("Visits with several collaborators", () => {
+  const pessoas = [{ id: 3, name: "Ana Costa" }, { id: 4, name: "Bruno Lima" }, { id: 5, name: "Carla Dias" }];
+  const duasPessoas = { ...record({ source: "visita", category: "Inspeção de segurança", status: "realizada" }), participants: pessoas.slice(0, 2) };
+
+  it("takes the people from collaboratorIds, or from the single collaboratorId, without repeats", () => {
+    assert.deepEqual(participantIds({ collaboratorIds: [3, 4, 3, 5] }), [3, 4, 5]);
+    assert.deepEqual(participantIds({ collaboratorId: 3 }), [3]);
+    assert.deepEqual(participantIds({ collaboratorId: 3, collaboratorIds: [4] }), [4]);
+    assert.deepEqual(participantIds({}), []);
+  });
+
+  it("requires at least one valid collaborator and limits how many", () => {
+    const base = { ...visita, collaboratorId: undefined };
+    assert.equal(validateActivity({ ...base, collaboratorIds: [3, 4, 5] }, "visita", TODAY).isValid, true);
+    assert.equal(validateActivity({ ...visita }, "visita", TODAY).isValid, true); // old requests with one id keep working
+    assert.equal(validateActivity({ ...base, collaboratorIds: [] }, "visita", TODAY).errors.collaboratorId, "Selecione ao menos um colaborador.");
+    assert.equal(validateActivity({ ...base, collaboratorIds: [3, -1] }, "visita", TODAY).errors.collaboratorId, "Colaborador inválido.");
+    assert.equal(validateActivity({ ...base, collaboratorIds: [3, "x" as never] }, "visita", TODAY).errors.collaboratorId, "Colaborador inválido.");
+    const demais = Array.from({ length: VISIT_COLLABORATORS_MAX + 1 }, (_, i) => i + 1);
+    assert.match(validateActivity({ ...base, collaboratorIds: demais }, "visita", TODAY).errors.collaboratorId ?? "", /até 15/);
+  });
+
+  it("manual activities keep a single collaborator", () => {
+    assert.equal(validateActivity({ ...manual, collaboratorIds: [3, 4] }, "manual").errors.collaboratorId, "Este tipo de registro tem um só colaborador.");
+    assert.equal(validateActivity({ ...manual, collaboratorIds: [3] }, "manual").isValid, true);
+  });
+
+  it("a record without participants has just its own collaborator", () => {
+    assert.deepEqual(participantsOf(record({})), [{ id: 3, name: "Ana Costa" }]);
+    assert.equal(participantNames(record({})), "Ana Costa");
+    assert.equal(participantNames(duasPessoas), "Ana Costa, Bruno Lima");
+  });
+
+  it("the collaborator filter and the search find any participant", () => {
+    const outra = { ...record({ collaborator: "Diego Reis", collaboratorId: 6, source: "visita" }) };
+    const rows = [duasPessoas, outra];
+    assert.equal(filterActivities(rows, { collaborator: "Bruno Lima" }).length, 1); // not the main one, still found
+    assert.equal(filterActivities(rows, { collaborator: "Ana Costa" }).length, 1);
+    assert.equal(filterActivities(rows, { collaborator: "Diego Reis" }).length, 1);
+    assert.equal(filterActivities(rows, { search: "bruno" }).length, 1);
+  });
+
+  it("lists every distinct person for the filter", () => {
+    assert.deepEqual(distinctParticipantNames([duasPessoas, record({ collaborator: "Ana Costa" }), record({ collaborator: "Zeca", collaboratorId: 9 })]), ["Ana Costa", "Bruno Lima", "Zeca"]);
+  });
+
+  it("exports all the names in the collaborator column", () => {
+    assert.ok(activitiesToCsv([duasPessoas]).includes('"Ana Costa; Bruno Lima"'));
+  });
+
+  it("normalizing keeps the first person as the main collaborator", () => {
+    const registro = normalizeActivity({ ...visita, collaboratorIds: [4, 3], collaboratorId: 4, collaborator: "Bruno Lima" }, "visita");
+    assert.deepEqual([registro.collaboratorId, registro.collaborator], [4, "Bruno Lima"]);
+    assert.equal("participants" in registro, false);
+  });
+});
+
