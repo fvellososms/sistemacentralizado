@@ -36,3 +36,19 @@ export function isDatabaseUnavailableError(error: unknown): boolean {
   }
   return false;
 }
+
+/**
+ * True when the error (or one of its chained causes) is PostgreSQL's "relation does not exist" (42P01): a table that a
+ * migration has not created yet. Lets a feature that depends on a new table degrade instead of breaking everything.
+ */
+export function isMissingRelationError(error: unknown): boolean {
+  let current: unknown = error;
+  for (let depth = 0; depth < MAX_CAUSE_DEPTH && current; depth++) {
+    if (typeof current !== "object") return false;
+    const { code, cause } = current as { code?: unknown; cause?: unknown };
+    if (code === "42P01") return true;
+    current = cause;
+  }
+  return false;
+}
+

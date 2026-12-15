@@ -15,7 +15,12 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // The "Novidades" API reads CHANGELOG.md at runtime, so the file must be deployed with the route.
-  outputFileTracingIncludes: { "/api/novidades": ["./CHANGELOG.md"] },
+  outputFileTracingIncludes: {
+    "/api/novidades": ["./CHANGELOG.md"],
+    // The weekly report reads the logo from disk to draw it in the PDF.
+    "/api/cron/avisos-gestores": ["./src/assets/images/logofvelloso-documento.png"],
+    "/api/cron/relatorio-semanal": ["./src/assets/images/logofvelloso-documento.png"],
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

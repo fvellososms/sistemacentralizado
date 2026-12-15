@@ -231,6 +231,7 @@ export function DocumentShell({
   code,
   issuedOn,
   watermark,
+  logoSrc,
   children,
 }: {
   title: string;
@@ -238,6 +239,7 @@ export function DocumentShell({
   code: string;
   issuedOn: string; // already formatted (dd/mm/yyyy)
   watermark?: string;
+  logoSrc?: string; // data URL; needed when the PDF is built on the server, where the imported logo is only a path
   children: ReactNode;
 }) {
   const generatedAt = formatDocumentDateTime(new Date());
@@ -247,7 +249,7 @@ export function DocumentShell({
         <View style={s.header} fixed>
           <View style={s.headerRow}>
             {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image has no alt */}
-            <Image src={resolveAssetUrl(logo)} style={s.logo} />
+            <Image src={logoSrc ?? resolveAssetUrl(logo)} style={s.logo} />
             <View style={s.headerCenter}>
               <Text style={s.eyebrow}>Saúde, Meio Ambiente e Segurança</Text>
               <Text style={s.docTitle}>{title}</Text>

@@ -23,6 +23,7 @@ export const NOTIFICATION_TYPES = {
   usuario_conta: "Conta de usuário",
   lembrete: "Lembrete",
   resumo_semanal: "Resumo semanal",
+  relatorio_semanal: "Relatório semanal da equipe",
   tarefas_atrasadas: "Tarefas atrasadas",
   sem_tarefas: "Sem tarefas no quadro",
   novidade: "Novidade do sistema",

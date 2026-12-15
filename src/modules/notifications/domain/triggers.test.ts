@@ -19,6 +19,8 @@ import {
   buildUserAccountNotices,
   buildUserLockedNotices,
   buildWeeklySummaryNotices,
+  buildWeeklyReportFailureNotices,
+  buildWeeklyReportRecoveredNotices,
   detectTaskChanges,
   dueReminders,
   isFriday,
@@ -252,6 +254,19 @@ describe("resumo semanal", () => {
     assert.equal(notices[0].unica, true);
     assert.match(notices[0].texto, /Tarefas concluídas: 5/);
     assert.match(notices[0].titulo, /30\/11\/2026/);
+  });
+});
+
+describe("avisos do relatório semanal por e-mail", () => {
+  it("avisa a falha a cada gestor e depois o reenvio, no mesmo aviso", () => {
+    const falha = buildWeeklyReportFailureNotices("2026-12-11", "SMTP fora do ar.", [1, 2]);
+    assert.equal(falha.length, 2);
+    assert.match(falha[0].texto, /sexta-feira, 11\/12\/2026, não foi enviado: SMTP fora do ar\./);
+    assert.match(falha[0].texto, /todos os dias, às 8h/);
+    assert.equal(falha[0].unica, undefined); // updated while unread, not repeated each day
+    const ok = buildWeeklyReportRecoveredNotices("2026-12-11", [1]);
+    assert.equal(ok[0].chave, falha[0].chave);
+    assert.equal(buildWeeklyReportFailureNotices("2026-12-11", "x", []).length, 0);
   });
 });
 

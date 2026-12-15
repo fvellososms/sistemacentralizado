@@ -66,6 +66,8 @@ export const TEXT_MAX_LENGTH = 180;
 export const NOTES_MAX_LENGTH = 2000;
 export const QUANTITY_MAX = 1_000_000;
 export const VISIT_PHOTOS_MAX = 4;
+/** How many people can take part in one visit. */
+export const VISIT_COLLABORATORS_MAX = 15;
 
 /** Sources registered inside the system (ESO is imported). */
 export const isSystemSource = (source: ActivitySource) => source !== "eso";
@@ -76,7 +78,9 @@ export const statusLabel = (status: string) =>
 export interface ActivityInput {
   occurredOn: string; // YYYY-MM-DD
   company: string;
-  collaboratorId?: number | null; // system user (visits and manual activities)
+  collaboratorId?: number | null; // system user (visits and manual activities); for visits, the first of `collaboratorIds`
+  /** Visits: everyone who took part, in order (the first is the main collaborator). Without it, `collaboratorId` alone is used. */
+  collaboratorIds?: number[];
   collaborator?: string; // name; for ESO it comes from the file, otherwise from the user record
   category?: string;
   quantity?: number;
@@ -89,6 +93,12 @@ export interface ActivityInput {
   projectName?: string | null;
   visitType?: VisitType | null;
   objective?: string | null;
+}
+
+/** A person who took part in a visit (or the collaborator of any other record). */
+export interface Participant {
+  id: number | null;
+  name: string;
 }
 
 export interface Activity {
@@ -110,13 +120,20 @@ export interface Activity {
   visitType: VisitType | null;
   objective: string | null;
   photoCount: number;
+  /**
+   * Everyone who took part, the main collaborator first. Visits can have several; other records have one. Optional so
+   * rows built without it still work: see `participantsOf`.
+   */
+  participants?: Participant[];
   /** Set on rows that mirror a task from the task board (read from `workspace_tasks`, never stored here). */
   taskId?: number | null;
   taskTitle?: string | null;
 }
 
 /** Normalized activity, ready to be persisted. */
-export type ActivityRecord = Omit<Activity, "id" | "photoCount">;
+export type ActivityRecord = Omit<Activity, "id" | "photoCount" | "participants">;
+
+type WithParticipants = { participants?: Participant[] };
 
 export type ActivityErrors = Partial<Record<keyof ActivityInput | "photos", string>>;
 
@@ -137,6 +154,26 @@ export { todayInSaoPaulo } from "../../../shared/dates/sao-paulo.ts";
 const shortText = (v: unknown) =>
   typeof v === "string" && v.trim().length > 0 && v.trim().length <= TEXT_MAX_LENGTH;
 
+/** The people of an activity: `collaboratorIds` when sent, else the single `collaboratorId`. No repeats, order kept. */
+export function participantIds(input: Pick<Partial<ActivityInput>, "collaboratorId" | "collaboratorIds">): number[] {
+  const raw = Array.isArray(input.collaboratorIds) ? input.collaboratorIds : input.collaboratorId != null ? [input.collaboratorId] : [];
+  return [...new Set(raw)];
+}
+
+/** Everyone who took part, main collaborator first; records saved before visits had several people have just one. */
+export function participantsOf(a: Pick<Activity, "collaboratorId" | "collaborator"> & WithParticipants): Participant[] {
+  return a.participants?.length ? a.participants : [{ id: a.collaboratorId, name: a.collaborator }];
+}
+
+/** "Fábio, Nicole": the names for lists, search and export. */
+export const participantNames = (a: Pick<Activity, "collaboratorId" | "collaborator"> & WithParticipants): string =>
+  participantsOf(a).map((p) => p.name).join(", ");
+
+/** Every distinct person (by name) across the activities, for the collaborator filter. */
+export function distinctParticipantNames(rows: readonly (Pick<Activity, "collaboratorId" | "collaborator"> & WithParticipants)[]): string[] {
+  return [...new Set(rows.flatMap((r) => participantsOf(r).map((p) => p.name)))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+}
+
 /**
  * Validates an activity for the given source.
  * - visita: system user, visit type, objective and visit status; a visit cannot be "realizada" in the future.
@@ -155,8 +192,14 @@ export function validateActivity(
   if (!isIsoDate(input.occurredOn)) errors.occurredOn = "Informe uma data válida.";
   if (!shortText(input.company)) errors.company = `Informe a empresa. ${textError}`;
 
-  if (isSystemSource(source)) {
+  if (source === "visita") {
+    const ids = participantIds(input);
+    if (!ids.length) errors.collaboratorId = "Selecione ao menos um colaborador.";
+    else if (!ids.every((id) => Number.isSafeInteger(id) && id > 0)) errors.collaboratorId = "Colaborador inválido.";
+    else if (ids.length > VISIT_COLLABORATORS_MAX) errors.collaboratorId = `Selecione até ${VISIT_COLLABORATORS_MAX} colaboradores.`;
+  } else if (isSystemSource(source)) {
     if (!Number.isInteger(input.collaboratorId) || input.collaboratorId! <= 0) errors.collaboratorId = "Selecione o colaborador.";
+    else if ((input.collaboratorIds?.length ?? 0) > 1) errors.collaboratorId = "Este tipo de registro tem um só colaborador.";
   } else if (!shortText(input.collaborator)) {
     errors.collaborator = `Informe o colaborador. ${textError}`;
   }
@@ -225,17 +268,17 @@ export function normalizeActivity(input: ActivityInput, source: ActivitySource):
 /** Counts only what was actually done: visits "realizada", manual/ESO records of any status. */
 const counts = (r: ActivityRecord) => r.source !== "visita" || r.status === "realizada";
 
-export function filterActivities<T extends ActivityRecord>(rows: T[], f: ActivityFilters): T[] {
+export function filterActivities<T extends ActivityRecord & WithParticipants>(rows: T[], f: ActivityFilters): T[] {
   const search = f.search?.trim().toLocaleLowerCase("pt-BR");
   return rows.filter(
     (r) =>
       (!f.from || r.occurredOn >= f.from) &&
       (!f.to || r.occurredOn <= f.to) &&
       (!f.company || r.company === f.company) &&
-      (!f.collaborator || r.collaborator === f.collaborator) &&
+      (!f.collaborator || participantsOf(r).some((p) => p.name === f.collaborator)) &&
       (!f.source || r.source === f.source) &&
       (!search ||
-        `${r.company} ${r.collaborator} ${r.category} ${r.eventCode ?? ""} ${r.notes ?? ""} ${r.objective ?? ""} ${r.projectName ?? ""}`
+        `${r.company} ${participantNames(r)} ${r.category} ${r.eventCode ?? ""} ${r.notes ?? ""} ${r.objective ?? ""} ${r.projectName ?? ""}`
           .toLocaleLowerCase("pt-BR")
           .includes(search))
   );
@@ -314,7 +357,7 @@ export function upcomingVisits<T extends ActivityRecord>(rows: T[], today: strin
 }
 
 /** CSV (semicolon, UTF-8 BOM) of the given activities. Cells starting with = + - @ are escaped. */
-export function activitiesToCsv(rows: ActivityRecord[]): string {
+export function activitiesToCsv(rows: (ActivityRecord & WithParticipants)[]): string {
   const cell = (v: unknown) => {
     let s = String(v ?? "");
     if (/^\s*[=+@-]/.test(s)) s = `'${s}`;
@@ -325,7 +368,7 @@ export function activitiesToCsv(rows: ActivityRecord[]): string {
     r.occurredOn,
     r.company,
     r.projectName,
-    r.collaborator,
+    participantsOf(r).map((p) => p.name).join("; "),
     r.category,
     r.eventCode,
     r.quantity,

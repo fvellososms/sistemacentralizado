@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { Camera, ChevronLeft, ChevronRight, Pencil, Search, Trash2, X } from "lucide-react";
-import { filterActivities, type Activity } from "@/modules/workspace";
+import { filterActivities, participantNames, participantsOf, type Activity } from "@/modules/workspace";
 import { Avatar, EmptyPanel, Panel, SourceBadge, StatusBadge, formatNumber, formatShortDate } from "./shared";
 
 const PAGE_SIZE = 8;
@@ -94,9 +94,12 @@ export function ActivityTable({
                       )}
                     </td>
                     <td className="py-3.5 px-3">
-                      <span className="flex items-center gap-2 text-slate-700 whitespace-nowrap">
+                      <span className="flex items-center gap-2 text-slate-700 whitespace-nowrap" title={participantNames(r)}>
                         <Avatar name={r.collaborator} />
-                        {r.collaborator}
+                        <span className="max-w-[200px] truncate">
+                          {r.collaborator}
+                          {participantsOf(r).length > 1 && <span className="text-slate-400"> +{participantsOf(r).length - 1}</span>}
+                        </span>
                       </span>
                     </td>
                     <td className="py-3.5 px-3 whitespace-nowrap">
@@ -203,7 +206,7 @@ function VisitPhotosViewer({ visit, onClose }: { visit: Activity; onClose: () =>
         <div className="flex items-center justify-between mb-3">
           <div>
             <div className="text-[14px] font-semibold text-slate-900">{visit.category} · {visit.company}</div>
-            <div className="text-[12px] text-slate-500">{formatShortDate(visit.occurredOn)} · {visit.collaborator}</div>
+            <div className="text-[12px] text-slate-500">{formatShortDate(visit.occurredOn)} · {participantNames(visit)}</div>
           </div>
           <button type="button" onClick={onClose} aria-label="Fechar" className="p-2 rounded-xl text-slate-500 hover:bg-slate-100"><X className="w-5 h-5" /></button>
         </div>

@@ -100,3 +100,10 @@
     page-break-inside: avoid;
   }
 }
+
+/* Portal de Documentos: printed reports show only their own header, without the system's top bar */
+@media print {
+  body:has(.portal-print) header {
+    display: none !important;
+  }
+}

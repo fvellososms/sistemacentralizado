@@ -24,6 +24,7 @@ import { Button } from "@/components/ui";
 import { EmptyPanel, MetricCard, Panel, readApiError, useFetched } from "@/components/workspace/shared";
 import { AdminShell, formatDateTime } from "./AdminShell";
 import { fetchAdminProjects, fetchCompanies } from "./CompaniesAdmin";
+import { WeeklyReportPanel } from "./WeeklyReportPanel";
 
 interface AuditLog {
   id: number;
@@ -269,6 +270,8 @@ export function AdminOverview() {
           </Link>
         ))}
       </div>
+
+      <WeeklyReportPanel />
 
       <Panel title="Ações recentes" description="Últimos registros da auditoria" action={<Link href="/admin/auditoria" className="text-[12px] font-medium text-slate-600 hover:text-slate-900">Ver tudo</Link>}>
         {logs.loading ? <div className="p-10 text-center text-[13px] text-slate-500">Carregando…</div> : <AuditTable logs={logs.data.slice(0, 8)} />}

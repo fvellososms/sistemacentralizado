@@ -46,6 +46,9 @@ export const AUDIT_ACTIONS = {
   checklist_replaced: "Modelo de checklist substituído (perguntas editadas)",
   checklist_updated: "Modelo de checklist alterado",
   comment_deleted: "Comentário excluído",
+  weekly_report_sent: "Relatório semanal da equipe enviado",
+  weekly_report_failed: "Relatório semanal da equipe não enviado",
+  weekly_report_manual: "Relatório semanal da equipe enviado manualmente",
 } as const;
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS;
@@ -63,6 +66,7 @@ export const AUDIT_ENTITIES = {
   checklist: "Checklist",
   base: "Base de conhecimento",
   comment: "Comentário",
+  report: "Relatório",
 } as const;
 
 export type AuditEntity = keyof typeof AUDIT_ENTITIES;

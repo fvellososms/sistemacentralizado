@@ -141,6 +141,20 @@
       "when": 1796163587588,
       "tag": "0019_comentarios_notificacoes_origem",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796828479513,
+      "tag": "0020_visitas_varios_colaboradores",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797263025886,
+      "tag": "0021_portal_documentos",
+      "breakpoints": true
     }
   ]
 }

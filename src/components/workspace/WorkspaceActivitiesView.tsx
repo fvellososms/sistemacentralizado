@@ -9,12 +9,14 @@ import { useApp } from "@/context/AppContext";
 import {
   WORKSPACE_CLIENT_COMPANIES,
   activitiesToCsv,
+  distinctParticipantNames,
   distinctValues,
   filterActivities,
   mergeNames,
   summarizeActivities,
   taskToActivity,
   todayInSaoPaulo,
+  participantNames,
   upcomingVisits,
   type Activity,
   type ActivityFilters,
@@ -104,7 +106,7 @@ export function WorkspaceActivitiesView({ variant }: { variant: Variant }) {
 
   const filtered = useMemo(() => filterActivities(activities, { ...filters, source }), [activities, filters, source]);
   const summary = useMemo(() => summarizeActivities(filtered), [filtered]);
-  const people = useMemo(() => distinctValues(activities, "collaborator"), [activities]);
+  const people = useMemo(() => distinctParticipantNames(activities), [activities]);
   const companies = useMemo(() => mergeNames(clientCompanies, distinctValues(activities, "company")), [clientCompanies, activities]);
   const manual = useMemo(() => filtered.filter((r) => r.source === "manual"), [filtered]);
   const hasFilters = Boolean(filters.from || filters.to || filters.company || filters.collaborator);
@@ -259,7 +261,7 @@ export function WorkspaceActivitiesView({ variant }: { variant: Variant }) {
                           <Avatar name={v.collaborator} />
                           <span className="flex-1 min-w-0">
                             <span className="block text-[13px] font-medium text-slate-900 truncate">{v.category} · {v.company}{v.projectName ? ` · ${v.projectName}` : ""}</span>
-                            <span className="block text-[12px] text-slate-500 truncate">{v.collaborator} — {v.objective}</span>
+                            <span className="block text-[12px] text-slate-500 truncate">{participantNames(v)} — {v.objective}</span>
                           </span>
                         </button>
                       </li>

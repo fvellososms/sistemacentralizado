@@ -6,9 +6,11 @@ import {
   CalendarDays,
   ClipboardList,
   FileClock,
+  FolderOpen,
   FileSpreadsheet,
   FileWarning,
   LayoutDashboard,
+  ListChecks, // PLANO-ACAO: remover junto com o módulo
   MapPin,
   Settings,
   ShieldCheck,
@@ -48,6 +50,7 @@ export function buildNavSections({
         { label: "RDO", href: "/rdo", icon: FileSpreadsheet, subtitle: "Diário de obra" },
         { label: "APR", href: "/apr", icon: AlertTriangle, subtitle: "Análise de riscos" },
         { label: "RSO", href: "/rso", icon: CalendarDays, subtitle: "Relatório semanal" },
+        { label: "Documentos", href: "/documentos", icon: FolderOpen, subtitle: "Acervo técnico" },
       ],
     },
     {
@@ -76,6 +79,7 @@ export function buildNavSections({
         },
         { label: "Visitas", href: "/espaco-trabalho/visitas", icon: MapPin },
         { label: "Atividades manuais", href: "/espaco-trabalho/atividades-manuais", icon: ClipboardList },
+        { label: "Plano de ação", href: "/plano-acao", icon: ListChecks, subtitle: "Maturidade digital" }, // PLANO-ACAO: remover junto com o módulo
       ],
     },
     {

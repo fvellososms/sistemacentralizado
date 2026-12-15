@@ -348,6 +348,34 @@ export function buildWeeklySummaryNotices(summary: WeeklySummary, managerIds: re
   }));
 }
 
+// --- weekly team report by e-mail ------------------------------------------------------------------------
+
+const REPORT_LINK = "/admin/auditoria";
+
+/** The Friday e-mail could not be sent: every manager is told why, and that the system tries again each day. */
+export function buildWeeklyReportFailureNotices(friday: string, reason: string, managerIds: readonly number[]): NoticeDraft[] {
+  return managerIds.map((usuarioId) => ({
+    usuarioId,
+    tipo: "relatorio_semanal" as const,
+    titulo: "Relatório semanal não enviado",
+    texto: `O relatório da sexta-feira, ${brDate(friday)}, não foi enviado: ${reason} O sistema tenta de novo todos os dias, às 8h, até a próxima sexta-feira.`,
+    link: REPORT_LINK,
+    chave: `relatorio-semanal:${friday}`,
+  }));
+}
+
+/** The report that had failed was finally sent (replaces the failure notice while it is still unread). */
+export function buildWeeklyReportRecoveredNotices(friday: string, managerIds: readonly number[]): NoticeDraft[] {
+  return managerIds.map((usuarioId) => ({
+    usuarioId,
+    tipo: "relatorio_semanal" as const,
+    titulo: "Relatório semanal enviado com atraso",
+    texto: `O relatório da sexta-feira, ${brDate(friday)}, que não tinha sido enviado, foi enviado agora.`,
+    link: REPORT_LINK,
+    chave: `relatorio-semanal:${friday}`,
+  }));
+}
+
 // --- system news (CHANGELOG) ----------------------------------------------------------------------------
 
 /**
