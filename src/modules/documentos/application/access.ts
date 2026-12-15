@@ -12,7 +12,7 @@ export interface PortalUser extends SessionUser {
 
 /**
  * Entry door of every portal use case. The profile is read from the database on each request, so removing
- * someone takes effect at once. Administration stays reachable while the module is switched off.
+ * someone takes effect at once. While the module is switched off only its administrators get in, to switch it back on.
  */
 export async function requirePortal(action: PortalAction): Promise<PortalUser> {
   const session = await requireSession();
@@ -32,7 +32,7 @@ export async function requirePortal(action: PortalAction): Promise<PortalUser> {
   const profile = resolvePortalProfile(session.accessLevel === "admin", membership);
   if (!profile) throw AppError.forbidden("Você não tem acesso ao Portal de Documentos.");
   if (!canPortal(profile, action)) throw AppError.forbidden("Seu perfil no portal não permite esta operação.");
-  if (!enabled && action !== "administrar")
+  if (!enabled && profile !== "administrador")
     throw AppError.serviceUnavailable("O Portal de Documentos está em manutenção.", "PORTAL_DESATIVADO");
   return { ...session, profile };
 }

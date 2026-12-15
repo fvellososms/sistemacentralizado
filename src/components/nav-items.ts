@@ -6,6 +6,7 @@ import {
   CalendarDays,
   ClipboardList,
   FileClock,
+  FolderOpen,
   FileSpreadsheet,
   FileWarning,
   LayoutDashboard,
@@ -49,6 +50,7 @@ export function buildNavSections({
         { label: "RDO", href: "/rdo", icon: FileSpreadsheet, subtitle: "Diário de obra" },
         { label: "APR", href: "/apr", icon: AlertTriangle, subtitle: "Análise de riscos" },
         { label: "RSO", href: "/rso", icon: CalendarDays, subtitle: "Relatório semanal" },
+        { label: "Documentos", href: "/documentos", icon: FolderOpen, subtitle: "Acervo técnico" },
       ],
     },
     {

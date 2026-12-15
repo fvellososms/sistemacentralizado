@@ -1,6 +1,6 @@
 # Portal de Documentos: diagnóstico e proposta
 
-Status: **aprovada, em desenvolvimento**. Feitos: regras, banco (migração 0021, ainda não aplicada em produção) e APIs que não dependem de arquivos. Faltam o OneDrive e as telas.
+Status: **aprovada, em desenvolvimento**. Feitos: regras, banco (migração 0021, ainda não aplicada em produção) APIs e telas. Falta o OneDrive (envio, visualização e download).
 
 ## 1. Arquitetura atual
 
