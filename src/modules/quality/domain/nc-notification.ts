@@ -20,7 +20,7 @@ export interface EmailAttachment {
   filename: string;
   contentType: string;
   base64: string;
-  cid: string; // referenced by the HTML body to show the photo inline
+  cid?: string; // referenced by the HTML body to show the photo inline; leave out for a normal attachment
 }
 
 export interface EmailMessage {

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { purgeReadNotices } from "@/modules/notifications/server";
 import { runQualityAlerts, runWeeklySummary } from "@/modules/quality/server";
+import { sendWeeklyTeamReport } from "@/modules/weekly-report/server";
 import { runManagerAlerts } from "@/modules/workspace/server";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +17,7 @@ async function step<T>(name: string, run: () => Promise<T>): Promise<T | { erro:
 }
 
 /**
- * Daily alerts for the managers (tasks, quality, Friday summary) and clean-up of old read notices. Called by
+ * Daily alerts for the managers (tasks, quality, Friday summary), the Friday e-mail report and clean-up of old read notices. Called by
  * the Vercel Cron (vercel.json) with "Authorization: Bearer <CRON_SECRET>"; without CRON_SECRET the route stays disabled.
  */
 export async function GET(request: Request) {
@@ -27,6 +28,7 @@ export async function GET(request: Request) {
   const tarefas = await step("tarefas", () => runManagerAlerts());
   const qualidade = await step("qualidade", () => runQualityAlerts());
   const resumoSemanal = await step("resumo semanal", () => runWeeklySummary());
+  const relatorioSemanal = await sendWeeklyTeamReport(); // Fridays only, once a day
   const avisosApagados = await purgeReadNotices();
-  return NextResponse.json({ tarefas, qualidade, resumoSemanal, avisosApagados });
+  return NextResponse.json({ tarefas, qualidade, resumoSemanal, relatorioSemanal, avisosApagados });
 }
