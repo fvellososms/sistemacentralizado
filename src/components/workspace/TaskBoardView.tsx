@@ -21,7 +21,12 @@ export function TaskBoardView({ abrirNova = false }: { abrirNova?: boolean }) {
       <div className="space-y-6">
         <WorkspaceHeader
           title="Quadro de tarefas"
-          description="Organize o que está por vir, em andamento e entregue, por colaborador. Arraste os cartões entre as colunas."
+          description={
+            <>
+              Organize o que está por vir, em andamento e entregue, por colaborador.
+              <span className="hidden md:inline"> Arraste os cartões entre as colunas.</span>
+            </>
+          }
         />
         <TaskBoardSection activityCompanies={companies} abrirNova={abrirNova} />
       </div>
