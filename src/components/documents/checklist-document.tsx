@@ -4,6 +4,7 @@
  * original ones in centimeters. The logo in the header is the one of the project's client company.
  */
 
+import { brand, companyLine } from "@/config/installation";
 import React from "react";
 import { Document, Image, Page, StyleSheet, Text, View, pdf } from "@react-pdf/renderer";
 import { iconePublico, logoCandidatos, type RespostaInput } from "@/modules/checklists";
@@ -271,7 +272,7 @@ function Assinatura({ rotulo, nome, imagem }: { rotulo: string; nome: string; im
 
 export function ChecklistDocument({ d, img, paginas, medir }: { d: ChecklistPdfData; img: ChecklistPdfImages; paginas?: number[]; medir?: (linha: number, pagina: number) => void }) {
   return (
-    <Document title={`Inspeção ${d.modeloNome}`} author="FVelloso Consultoria em SMS">
+    <Document title={`Inspeção ${d.modeloNome}`} author={companyLine()}>
       <Page size="A4" orientation="landscape" style={s.page}>
         <Cabecalho d={d} img={img} />
         <TabelaPerguntas d={d} img={img} paginas={paginas} medir={medir} />
@@ -283,7 +284,7 @@ export function ChecklistDocument({ d, img, paginas, medir }: { d: ChecklistPdfD
         </View>
         {/* eslint-disable-next-line jsx-a11y/alt-text -- @react-pdf Image has no alt */}
         {img.logoFvelloso ? <Image fixed src={img.logoFvelloso} style={s.watermarkLogo} /> : null}
-        <Text fixed style={s.watermarkText}>Desenvolvido por FVelloso Consultoria em SMS</Text>
+        {brand.credit ? <Text fixed style={s.watermarkText}>{brand.credit}</Text> : null}
         <Text fixed style={s.pageNumber} render={({ pageNumber, totalPages }) => `Página ${pageNumber} de ${totalPages}`} />
       </Page>
     </Document>
@@ -351,7 +352,7 @@ export async function buildChecklistPdf(d: ChecklistPdfData): Promise<PdfJob> {
   const nomesIcones = [...new Set(d.respostas.flatMap((r) => (r.icone ? [r.icone] : [])))];
   const [logoCliente, logoFvelloso, listaIcones, fotos] = await Promise.all([
     primeiraImagem(logoCandidatos(d.empresaCliente)),
-    imagemDoSite("/checklist/fvelloso_logo.jpg"),
+    imagemDoSite(brand.documentLogo ?? "/checklist/fvelloso_logo.jpg"),
     Promise.all(nomesIcones.map(async (nome) => [nome, await imagemDoSite(iconePublico(nome))] as const)),
     Promise.all(d.fotos.map((f) => preparePhotoUrlForPdf(f))),
   ]);

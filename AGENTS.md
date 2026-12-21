@@ -23,7 +23,7 @@ Este documento estabelece as regras obrigatórias que qualquer agente de IA ou d
    - Não recrie cálculos de Score de Qualidade. Use `calculateQualityScore` de `@/modules/quality`.
    - Não recrie cálculos de Matriz de Risco $3 \times 3$. Use `calcularNivel` de `@/modules/apr`.
    - Não recrie consolidações semanais. Use `calculateRsoSummary` de `@/modules/rso`.
-   - Não recrie listas de obras ou perfis padrão. Importe `STATIC_PROJECTS` de `@/modules/projects` e `DEFAULT_PROFILE` de `@/modules/users`.
+   - Não recrie listas de obras ou perfis padrão. As obras vêm **só do banco** (`getProjects` de `@/modules/projects`): não existe mais lista fixa (`STATIC_PROJECTS` foi removida para as instalações de clientes). Importe `DEFAULT_PROFILE` de `@/modules/users`.
    - Não recrie indicadores de conformidade, itens reprovados, última inspeção ou OMs por obra. Use as funções de `@/modules/quality` (`domain/indicators.ts`).
    - Não recrie regras de menção (`@[Nome](u:ID)`) nem de comentários. Use `@/modules/comments`. Avisos no sino passam por `notify` de `@/modules/notifications/server`.
    - Novos avisos no sino: crie o `buildXxx` puro em `@/modules/notifications` (`domain/triggers.ts`, com teste) e chame `notify` no ponto do evento, sem nunca bloquear a ação. Gestores são os administradores ativos (`listManagerIds`). Avisos lidos há mais de 60 dias são apagados pelo cron.

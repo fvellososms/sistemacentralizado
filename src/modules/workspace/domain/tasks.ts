@@ -262,6 +262,22 @@ export function kanbanLanes(tasks: Task[], company?: string): KanbanLane[] {
   return [...lanes.values()].sort((a, b) => a.collaborator.localeCompare(b.collaborator, "pt-BR"));
 }
 
+export const laneTotal = (lane: KanbanLane) => TASK_STAGE_ORDER.reduce((n, s) => n + lane.stages[s].length, 0);
+
+/**
+ * Phone list: the cards of one stage, for one collaborator or for everyone, the nearest deadline first
+ * (late ones on top) and the tasks without a deadline last.
+ */
+export function stageCards(lanes: KanbanLane[], stage: TaskStage, collaborator?: string): Task[] {
+  return lanes
+    .filter((l) => !collaborator || l.collaborator === collaborator)
+    .flatMap((l) => l.stages[stage])
+    .sort((a, b) => {
+      if (a.dueDate !== b.dueDate) return a.dueDate === null ? 1 : b.dueDate === null ? -1 : a.dueDate < b.dueDate ? -1 : 1;
+      return a.title.localeCompare(b.title, "pt-BR");
+    });
+}
+
 /** Default idle time (days) for a task to count as stalled. */
 export const STALLED_TASK_DAYS = 7;
 

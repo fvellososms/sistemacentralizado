@@ -190,7 +190,10 @@ export async function executeNcAction(
       case "enviar_verificacao": {
         await repo.update(id, { status: "aguardando_verificacao" });
         await repo.addEvento(id, "enviada_verificacao", "Todas as ações concluídas.", autor);
-        email = await mailer.send(buildNcVerificacaoEmail(nc, process.env.NC_VERIFICACAO_EMAIL || MAIN_ADMIN_EMAIL, autor));
+        const verificador = process.env.NC_VERIFICACAO_EMAIL || MAIN_ADMIN_EMAIL;
+        email = verificador
+          ? await mailer.send(buildNcVerificacaoEmail(nc, verificador, autor))
+          : { sent: false, reason: "Defina NC_VERIFICACAO_EMAIL para avisar quem verifica as OMs." };
         break;
       }
       case "verificar": {

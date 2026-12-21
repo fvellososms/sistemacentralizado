@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
 import { getProjects } from "@/modules/projects/server";
+import { errorResponse } from "@/shared/http/route-error";
 
 export async function GET() {
   try {
-    const projectsList = await getProjects();
-    return NextResponse.json({ projects: projectsList });
+    return NextResponse.json({ projects: await getProjects() });
   } catch (error) {
-    console.error("Error in GET /api/projects:", error);
-    return NextResponse.json({ error: "Failed to fetch projects" }, { status: 500 });
+    return errorResponse(error, "Não foi possível carregar as obras.", "GET /api/projects");
   }
 }

@@ -3,6 +3,7 @@
  * and the "awaiting verification" notice to the SMS administrator.
  */
 
+import { brand } from "../../../config/installation.ts";
 import { numeroNc, type EmailMessage } from "./nc-notification.ts";
 import { diasAtePrazo } from "./non-conformities.ts";
 import type { NcLembrete } from "./nc-workflow.ts";
@@ -26,13 +27,13 @@ const formatarData = (iso: string) => {
 };
 
 function message(to: string, subject: string, eyebrow: string, paragraphs: string[], remetente: string): EmailMessage {
-  const text = [...paragraphs, "", "Atenciosamente,", remetente, "FVelloso SMS"].join("\n\n");
+  const text = [...paragraphs, "", "Atenciosamente,", remetente, brand.name].join("\n\n");
   const html = `<!doctype html>
 <html lang="pt-BR"><body style="margin:0;padding:24px;background:#f8fafc;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;color:#0f172a">
 <div style="max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:28px">
 <p style="margin:0 0 16px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#64748b">${escapeHtml(eyebrow)}</p>
 ${paragraphs.map((p) => `<p style="white-space:pre-line">${escapeHtml(p)}</p>`).join("\n")}
-<p style="margin-top:24px">Atenciosamente,<br>${escapeHtml(remetente)}<br>FVelloso SMS</p>
+<p style="margin-top:24px">Atenciosamente,<br>${escapeHtml(remetente)}<br>${escapeHtml(brand.name)}</p>
 </div></body></html>`;
   return { to: to.trim(), subject, text, html, attachments: [] };
 }
@@ -72,6 +73,6 @@ export function buildNcVerificacaoEmail(nc: NcEmailData, adminEmail: string, env
       `Todas as ações do plano da oportunidade de melhoria ${numero} "${nc.titulo}" (${nc.projectName ?? "obra"} · ${nc.localObra}) foram concluídas e enviadas para verificação por ${enviadoPor}.`,
       "Acesse o sistema para verificar a eficácia das ações e encerrar a OM, ou reabrir o tratamento se as ações não forem eficazes.",
     ],
-    "Sistema FVelloso SMS"
+    `Sistema ${brand.name}`
   );
 }

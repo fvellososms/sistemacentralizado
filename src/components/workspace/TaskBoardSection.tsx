@@ -14,13 +14,16 @@ import {
   distinctValues,
   isArchived,
   kanbanLanes,
+  laneTotal,
   mergeNames,
+  stageCards,
   stalledTasks,
   statsPeriods,
   tasksInPeriod,
   summarizeTaskBoard,
   taskStats,
   todayInSaoPaulo,
+  type KanbanLane,
   type Task,
   type TaskBoardSummary,
   type TaskStage,
@@ -151,8 +154,24 @@ const tagClass = "text-[10px] font-medium uppercase tracking-wider text-slate-40
 
 /** Open, late, stalled and done counters (task page and Workspace overview). */
 export function TaskSummaryCards({ summary }: { summary: TaskBoardSummary }) {
+  const compact = [
+    { label: "Em aberto", value: summary.open, alert: false },
+    { label: "Atrasadas", value: summary.late, alert: summary.late > 0 },
+    { label: "Paradas", value: summary.stalled, alert: summary.stalled > 0 },
+    { label: "Feito!", value: summary.done, alert: false },
+  ];
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <>
+    {/* On phones the four counters share one row instead of four tall cards. */}
+    <dl className="md:hidden grid grid-cols-4 divide-x divide-slate-100 rounded-2xl border border-slate-200/80 bg-white py-3 text-center">
+      {compact.map((c) => (
+        <div key={c.label}>
+          <dd className={`text-[20px] font-semibold tracking-tight ${c.alert ? "text-red-600" : "text-slate-900"}`}>{formatNumber(c.value)}</dd>
+          <dt className="text-[10.5px] text-slate-500">{c.label}</dt>
+        </div>
+      ))}
+    </dl>
+    <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-3">
       <MetricCard icon={ClipboardList} iconClass="bg-blue-50 text-blue-600" tag={<span className={tagClass}>Em aberto</span>} value={formatNumber(summary.open)} label="A fazer e fazendo" />
       <MetricCard
         icon={AlertTriangle}
@@ -170,6 +189,7 @@ export function TaskSummaryCards({ summary }: { summary: TaskBoardSummary }) {
       />
       <MetricCard icon={CheckCircle2} iconClass="bg-emerald-50 text-emerald-600" tag={<span className={tagClass}>Feito!</span>} value={formatNumber(summary.done)} label={`de ${formatNumber(summary.total)} tarefas`} />
     </div>
+    </>
   );
 }
 
@@ -254,7 +274,11 @@ function KanbanBoard({
           description={archivedCount ? "Só há tarefas arquivadas. Use “Ver arquivadas”." : company ? "Esta empresa não tem tarefas no quadro." : "Use “Nova tarefa” para começar."}
         />
       ) : (
-        <div className="overflow-x-auto">
+        <>
+        <div className="md:hidden">
+          <PhoneTaskList lanes={lanes} today={today} onEdit={onEdit} onDelete={onDelete} onMove={onMove} />
+        </div>
+        <div className="hidden md:block overflow-x-auto">
           <div className="min-w-[760px]">
             <div className="grid grid-cols-[180px_repeat(3,minmax(0,1fr))] gap-3 px-6 py-3 border-b border-slate-100 text-[11px] font-medium uppercase tracking-wider text-slate-500">
               <span>Colaborador</span>
@@ -347,8 +371,133 @@ function KanbanBoard({
             ))}
           </div>
         </div>
+        </>
       )}
     </Panel>
+  );
+}
+
+const chipClass = (active: boolean) =>
+  `shrink-0 min-h-10 px-3.5 rounded-full border text-[12.5px] font-medium whitespace-nowrap transition ${
+    active ? "bg-slate-900 border-slate-900 text-white" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+  }`;
+
+const iconButtonClass =
+  "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition hover:bg-slate-50";
+
+/**
+ * Board for phones: a chip per collaborator, one tab per stage and full-width cards. Cards are moved with a button
+ * (dragging does not work well on touch), so this view has no drag and drop.
+ */
+function PhoneTaskList({
+  lanes,
+  today,
+  onEdit,
+  onDelete,
+  onMove,
+}: {
+  lanes: KanbanLane[];
+  today: string;
+  onEdit: (task: Task) => void;
+  onDelete: (task: Task) => void;
+  onMove: (task: Task, stage: TaskStage) => void;
+}) {
+  const [chosen, setChosen] = useState("");
+  const [stage, setStage] = useState<TaskStage>("todo");
+  const [moving, setMoving] = useState<number | null>(null);
+  const collaborator = lanes.some((l) => l.collaborator === chosen) ? chosen : ""; // the lane may vanish with a filter
+  const cards = stageCards(lanes, stage, collaborator || undefined);
+
+  return (
+    <div>
+      <div role="group" aria-label="Colaborador" className="flex gap-2 overflow-x-auto px-4 py-3 border-b border-slate-100">
+        <button type="button" aria-pressed={!collaborator} className={chipClass(!collaborator)} onClick={() => setChosen("")}>
+          Todos ({formatNumber(lanes.reduce((n, l) => n + laneTotal(l), 0))})
+        </button>
+        {lanes.map((l) => (
+          <button key={l.collaborator} type="button" aria-pressed={collaborator === l.collaborator} className={chipClass(collaborator === l.collaborator)} onClick={() => setChosen(l.collaborator)}>
+            {l.collaborator} ({formatNumber(laneTotal(l))})
+          </button>
+        ))}
+      </div>
+
+      <div role="tablist" aria-label="Etapa" className="grid grid-cols-3 gap-1 m-4 mb-0 p-1 rounded-xl bg-slate-100">
+        {TASK_STAGE_ORDER.map((s) => {
+          const selected = s === stage;
+          return (
+            <button
+              key={s}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              onClick={() => setStage(s)}
+              className={`min-h-10 rounded-lg text-[12.5px] font-medium transition ${selected ? `bg-white shadow-sm ${STAGE_STYLE[s].header}` : "text-slate-500"}`}
+            >
+              {TASK_STAGES[s]} <span className="font-semibold">{stageCards(lanes, s, collaborator || undefined).length}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <ul className="p-4 space-y-3">
+        {cards.length === 0 && <li className="py-8 text-center text-[13px] text-slate-500">Nenhuma tarefa em “{TASK_STAGES[stage]}”.</li>}
+        {cards.map((t) => (
+          <li key={t.id}>
+            <article className={`rounded-xl border border-slate-200/80 border-l-[3px] ${STAGE_STYLE[t.stage].card} bg-white p-3.5 shadow-sm`}>
+              {!collaborator && (
+                <div className="flex items-center gap-2 mb-2 text-[11.5px] text-slate-500">
+                  <Avatar name={t.collaborator} />
+                  {t.collaborator}
+                </div>
+              )}
+              <div className="flex items-start justify-between gap-2">
+                <strong className="text-[14px] font-semibold text-slate-900 leading-snug">{t.title}</strong>
+                {t.dueDate && <DeadlineChip task={t} today={today} />}
+              </div>
+              <div className="text-[12px] text-slate-500 mt-1">
+                {t.company} · {t.category}
+                {t.recurrence && (
+                  <span className="inline-flex items-center gap-0.5 ml-1.5 text-indigo-600 font-medium">
+                    <Repeat className="w-3 h-3" />
+                    {describeRecurrence(t.recurrence)}
+                  </span>
+                )}
+              </div>
+              {t.notes && <p className="text-[12.5px] text-slate-600 mt-1.5 line-clamp-3">{t.notes}</p>}
+
+              <div className="flex items-center gap-2 mt-3">
+                <Button variant="secondary" className="flex-1 min-h-11" aria-expanded={moving === t.id} onClick={() => setMoving(moving === t.id ? null : t.id)}>
+                  Mover para…
+                </Button>
+                <button type="button" aria-label={`Editar “${t.title}”`} className={iconButtonClass} onClick={() => onEdit(t)}>
+                  <Pencil className="w-4 h-4" />
+                </button>
+                <button type="button" aria-label={`Excluir “${t.title}”`} className={`${iconButtonClass} hover:text-red-600 hover:bg-red-50`} onClick={() => onDelete(t)}>
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+              {moving === t.id && (
+                <div className="grid grid-cols-2 gap-2 mt-2">
+                  {TASK_STAGE_ORDER.filter((s) => s !== t.stage).map((s) => (
+                    <Button
+                      key={s}
+                      variant="secondary"
+                      className="min-h-11"
+                      onClick={() => {
+                        setMoving(null);
+                        onMove(t, s);
+                      }}
+                    >
+                      {TASK_STAGES[s]}
+                    </Button>
+                  ))}
+                </div>
+              )}
+            </article>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

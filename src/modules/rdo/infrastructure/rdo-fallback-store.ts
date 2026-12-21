@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import { STATIC_PROJECTS } from "@/modules/projects";
 import type { CreateRdoInput } from "../domain/types";
 
 export interface StoredRdoRecord {
@@ -198,11 +197,9 @@ export function findFallbackRdoById(id: number) {
   const store = ensureStore();
   const found = store.items.find((r) => r.id === id);
   if (!found) return null;
-  const project =
-    STATIC_PROJECTS.find((p) => p.id === found.projectId) ?? STATIC_PROJECTS[0] ?? null;
   return {
     ...found,
-    project,
+    project: null, // the project details come from the database, which is down when this store is used
   };
 }
 

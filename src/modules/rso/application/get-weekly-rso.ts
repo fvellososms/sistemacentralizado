@@ -3,7 +3,6 @@ import { rdos, rdoContractors, rdoActivities, rdoOccurrences, rdoPhotos, project
 import { eq, and, gte, lte, asc, inArray } from "drizzle-orm";
 import { calculateRsoSummary } from "../domain/calculations";
 import type { RsoReport } from "../domain/types";
-import { STATIC_PROJECTS } from "@/modules/projects";
 import {
   listRawFallbackRdos,
   isRdoDbRecentlyDown,
@@ -18,7 +17,6 @@ export interface GetWeeklyRsoParams {
 
 function buildFallbackWeeklyRso(params: GetWeeklyRsoParams): RsoReport {
   const { projectId, startDate, endDate } = params;
-  const staticProject = STATIC_PROJECTS.find((p) => p.id === projectId) ?? null;
   const fallbackList = listRawFallbackRdos({
     projectId,
     startDate,
@@ -32,7 +30,7 @@ function buildFallbackWeeklyRso(params: GetWeeklyRsoParams): RsoReport {
   const summary = calculateRsoSummary(fallbackList, allOccurrences.length);
 
   return {
-    project: staticProject,
+    project: null, // the project details come from the database, which is down when this report is used
     period: { startDate, endDate },
     summary,
     rdos: fallbackList,
@@ -67,7 +65,7 @@ export async function getWeeklyRso(params: GetWeeklyRsoParams): Promise<RsoRepor
       .where(eq(projects.id, projectId))
       .limit(1)
       .catch(() => []);
-    const project = projectResult[0] || STATIC_PROJECTS.find((p) => p.id === projectId) || null;
+    const project = projectResult[0] || null;
 
     const conditions = [eq(rdos.projectId, projectId)];
     if (startDate && endDate) {

@@ -6,6 +6,7 @@ import { MAIN_ADMIN_EMAIL, listManagerIds } from "@/modules/users/server";
 import { defaultTaskRepository, listActivities } from "@/modules/workspace/server";
 import { defaultMailer, type Mailer } from "@/shared/email/mailer";
 import { withDatabase } from "@/shared/errors/with-database";
+import { reportRecipientName } from "@/config/installation";
 import { buildWeeklyReportEmail, buildWeeklyReportFailureEmail, countLate, reportFileName } from "../domain/email";
 import { brtDate, brtMoment, buildWeeklyReport, type ReportData } from "../domain/report";
 import { decideDispatch } from "../domain/schedule";
@@ -48,7 +49,7 @@ async function deliver(
   try {
     const report = buildWeeklyReport(await loadData(), asOf);
     const pdf = await renderWeeklyReportPdf(report, siteUrl);
-    const message = buildWeeklyReportEmail(report, to, { resend });
+    const message = buildWeeklyReportEmail(report, to, { resend, recipientName: reportRecipientName() });
     message.attachments.push({ filename: reportFileName(report), contentType: "application/pdf", base64: pdf.toString("base64") });
     const result = await mailer.send(message);
     if (!result.sent) return { ok: false, reason: result.reason };
@@ -73,7 +74,7 @@ async function reportFailure(friday: string, reason: string, firstFailure: boole
   if (firstFailure) {
     try {
       const to = process.env.NC_VERIFICACAO_EMAIL || MAIN_ADMIN_EMAIL;
-      const alert = await mailer.send(buildWeeklyReportFailureEmail(friday, text, to));
+      const alert = to ? await mailer.send(buildWeeklyReportFailureEmail(friday, text, to)) : { sent: false as const, reason: "NC_VERIFICACAO_EMAIL não configurado." };
       if (!alert.sent) console.error("O alerta de falha do relatório semanal também não pôde ser enviado:", alert.reason);
     } catch (error) {
       console.error("Falha ao enviar o alerta do relatório semanal:", error);

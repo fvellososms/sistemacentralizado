@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { WORKSPACE_CLIENT_COMPANIES, summarizeReminders, summarizeTaskBoard, todayInSaoPaulo, type Activity, type Reminder, type ReminderSummary, type Task, type TaskBoardSummary } from "@/modules/workspace";
+import { summarizeReminders, summarizeTaskBoard, todayInSaoPaulo, type Activity, type Reminder, type ReminderSummary, type Task, type TaskBoardSummary } from "@/modules/workspace";
 import { readApiError } from "./shared";
 
 export const NO_ACTIVITIES: Activity[] = [];
@@ -14,12 +14,14 @@ export async function fetchActivities(): Promise<Activity[]> {
   return Array.isArray(data.activities) ? data.activities : [];
 }
 
-/** Client companies registered by the admin (the fixed list is the fallback when the request fails). */
+export const NO_COMPANIES: readonly string[] = [];
+
+/** Client companies registered by the admin (none when the request fails). */
 export async function fetchClientCompanyNames(): Promise<readonly string[]> {
   const res = await fetch("/api/empresas-clientes");
-  if (!res.ok) return WORKSPACE_CLIENT_COMPANIES;
+  if (!res.ok) return NO_COMPANIES;
   const data = await res.json();
-  return Array.isArray(data.companies) && data.companies.length ? data.companies : WORKSPACE_CLIENT_COMPANIES;
+  return Array.isArray(data.companies) ? data.companies : NO_COMPANIES;
 }
 
 export interface TeamMember {

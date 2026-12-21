@@ -8,14 +8,15 @@ import React, { type ReactNode } from "react";
 import { Document, Font, Image, Page, StyleSheet, Text, View, type DocumentProps } from "@react-pdf/renderer";
 import logo from "@/assets/images/logofvelloso-documento.png";
 import { formatDocumentDateTime } from "@/shared/documents/document-meta";
+import { brand, colors as brandColors } from "@/config/installation";
 
 // Portuguese words must not be split with the default (English) hyphenation.
 Font.registerHyphenationCallback((word) => [word]);
 
 export const COLORS = {
-  brand: "#1471B8",
-  brandDark: "#0E4F82",
-  brandSoft: "#EAF3FB",
+  brand: brandColors.pdfBrand,
+  brandDark: brandColors.pdfBrandDark,
+  brandSoft: brandColors.pdfBrandSoft,
   ink: "#0F172A",
   text: "#1F2937",
   muted: "#64748B",
@@ -25,16 +26,16 @@ export const COLORS = {
 };
 
 export const COMPANY = {
-  name: "FVelloso",
-  tagline: "Consultoria em SMS",
-  system: "FVelloso SMS",
+  name: brand.company,
+  tagline: brand.tagline,
+  system: brand.name,
 };
 
 export type Tone = "neutral" | "brand" | "success" | "warning" | "danger";
 
 const TONES: Record<Tone, { bg: string; fg: string; border: string }> = {
   neutral: { bg: "#F1F5F9", fg: "#334155", border: "#CBD5E1" },
-  brand: { bg: "#EAF3FB", fg: "#0E4F82", border: "#A9CDEB" },
+  brand: { bg: brandColors.pdfBrandSoft, fg: brandColors.pdfBrandDark, border: "#A9CDEB" },
   success: { bg: "#ECFDF5", fg: "#047857", border: "#A7F3D0" },
   warning: { bg: "#FFFBEB", fg: "#B45309", border: "#FDE68A" },
   danger: { bg: "#FEF2F2", fg: "#B91C1C", border: "#FECACA" },
@@ -244,12 +245,12 @@ export function DocumentShell({
 }) {
   const generatedAt = formatDocumentDateTime(new Date());
   return (
-    <Document title={`${code} · ${title}`} author={`${COMPANY.name} · ${COMPANY.tagline}`} creator={COMPANY.system} producer={COMPANY.system} language="pt-BR">
+    <Document title={`${code} · ${title}`} author={[COMPANY.name, COMPANY.tagline].filter(Boolean).join(" · ")} creator={COMPANY.system} producer={COMPANY.system} language="pt-BR">
       <Page size="A4" style={s.page}>
         <View style={s.header} fixed>
           <View style={s.headerRow}>
             {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image has no alt */}
-            <Image src={logoSrc ?? resolveAssetUrl(logo)} style={s.logo} />
+            <Image src={logoSrc ?? resolveAssetUrl(brand.documentLogo ?? logo)} style={s.logo} />
             <View style={s.headerCenter}>
               <Text style={s.eyebrow}>Saúde, Meio Ambiente e Segurança</Text>
               <Text style={s.docTitle}>{title}</Text>
@@ -284,7 +285,7 @@ export function DocumentShell({
 
         <View style={s.footer} fixed>
           <Text>
-            {COMPANY.name} · {COMPANY.tagline}  |  Documento gerado pelo sistema {COMPANY.system} em {generatedAt}
+            {[COMPANY.name, COMPANY.tagline].filter(Boolean).join(" · ")}  |  Documento gerado pelo sistema {COMPANY.system} em {generatedAt}
           </Text>
           <Text render={({ pageNumber, totalPages }) => `Página ${pageNumber} de ${totalPages}`} />
         </View>

@@ -1,5 +1,6 @@
 "use client";
 
+import { brand } from "@/config/installation";
 import React, { useMemo, useState } from "react";
 import { Copy, KeyRound, Lock, Pencil, Plus, Search, UserCheck, UserX } from "lucide-react";
 import { Button } from "@/components/ui";
@@ -338,7 +339,7 @@ function TemporaryPasswordModal({ name, email, password, onClose }: { name: stri
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(`Acesso FVelloso SMS\nE-mail: ${email}\nSenha temporária: ${password}`);
+      await navigator.clipboard.writeText(`Acesso ${brand.name}\nE-mail: ${email}\nSenha temporária: ${password}`);
       setCopied(true);
     } catch {
       setCopied(false);

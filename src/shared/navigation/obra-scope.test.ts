@@ -9,7 +9,7 @@ describe("Active project scope", () => {
     }
   });
   it("does not apply to company-wide screens", () => {
-    for (const tela of ["/espaco-trabalho", "/espaco-trabalho/tarefas", "/admin/obras", "/perfil"]) {
+    for (const tela of ["/espaco-trabalho", "/espaco-trabalho/tarefas", "/admin/obras", "/perfil", "/plano-acao", "/dashboard/novidades"]) {
       assert.equal(telaUsaObraAtiva(tela), false, tela);
     }
   });

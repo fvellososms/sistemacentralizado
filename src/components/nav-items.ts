@@ -1,4 +1,5 @@
 import type React from "react";
+import { moduleEnabled, type ModuleName } from "@/config/installation";
 import {
   AlertTriangle,
   Briefcase,
@@ -42,7 +43,7 @@ export function buildNavSections({
   lateTasks: number;
   reminderAlerts?: number;
 }): NavSection[] {
-  return [
+  const sections: NavSection[] = [
     { links: [{ label: "Início", href: "/dashboard", icon: LayoutDashboard, exact: true }] },
     {
       title: "Registros da obra",
@@ -93,7 +94,16 @@ export function buildNavSections({
       ],
     },
   ];
+  return sections.map((section) => ({ ...section, links: section.links.filter((link) => !MODULE_OF_LINK[link.href] || moduleEnabled(MODULE_OF_LINK[link.href])) }));
 }
+
+/** Menu items that belong to a module an installation can switch off. */
+const MODULE_OF_LINK: Record<string, ModuleName> = {
+  "/plano-acao": "plano-acao",
+  "/dashboard/novidades": "novidades",
+  "/espaco-trabalho/eventos-eso": "eso",
+  "/espaco-trabalho/importacao-eso": "eso",
+};
 
 export const isNavLinkActive = (link: NavLink, pathname: string) =>
   pathname === link.href || (!link.exact && pathname.startsWith(`${link.href}/`));

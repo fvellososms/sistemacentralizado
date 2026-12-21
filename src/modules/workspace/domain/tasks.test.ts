@@ -4,6 +4,8 @@ import {
   daysBetween,
   deadlineState,
   kanbanLanes,
+  laneTotal,
+  stageCards,
   describeRecurrence,
   isArchived,
   statsPeriodOf,
@@ -257,5 +259,28 @@ describe("períodos de 30 dias das estatísticas", () => {
     const today = "2026-12-12";
     assert.deepEqual(tasksInPeriod(tasks, statsPeriodOf("2026-11-10"), today).map((t) => t.id), [1]);
     assert.deepEqual(tasksInPeriod(tasks, statsPeriodOf(today), today).map((t) => t.id), [2, 3]);
+  });
+});
+
+describe("Task board on the phone", () => {
+  const tasks = [
+    task({ id: 1, title: "Sem prazo", collaborator: "Ana", stage: "todo", dueDate: null }),
+    task({ id: 2, title: "Depois", collaborator: "Ana", stage: "todo", dueDate: "2026-11-20" }),
+    task({ id: 3, title: "Atrasada", collaborator: "Bia", stage: "todo", dueDate: "2026-11-01" }),
+    task({ id: 4, title: "Fazendo", collaborator: "Ana", stage: "doing", dueDate: "2026-11-10" }),
+  ];
+  const lanes = kanbanLanes(tasks);
+
+  it("lists a stage with the nearest deadline first and no deadline last", () => {
+    assert.deepEqual(stageCards(lanes, "todo").map((t) => t.title), ["Atrasada", "Depois", "Sem prazo"]);
+  });
+
+  it("restricts the list to one collaborator", () => {
+    assert.deepEqual(stageCards(lanes, "todo", "Ana").map((t) => t.title), ["Depois", "Sem prazo"]);
+    assert.deepEqual(stageCards(lanes, "done"), []);
+  });
+
+  it("counts the tasks of a lane", () => {
+    assert.deepEqual(lanes.map((l) => [l.collaborator, laneTotal(l)]), [["Ana", 3], ["Bia", 1]]);
   });
 });

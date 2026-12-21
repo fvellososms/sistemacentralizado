@@ -12,11 +12,12 @@ import {
   signSession,
   type SessionClaims,
 } from "@/shared/security/session-token";
-import { DEFAULT_PROFILE } from "../domain/constants";
+import { mainAdminEmail } from "@/config/installation";
 import { resolveAccessLevel } from "../domain/access";
 import { defaultUserRepository, type UserRepository } from "../infrastructure/user-repository";
 
-export const MAIN_ADMIN_EMAIL = DEFAULT_PROFILE.email;
+/** The account that is always administrator. Empty in a customer installation that did not set ADMIN_PRINCIPAL_EMAIL. */
+export const MAIN_ADMIN_EMAIL = mainAdminEmail();
 
 // Reading the signed session lives in shared (audit and others need it without depending on users); re-exported here.
 export { getSessionUser, requireSession, type SessionUser } from "@/shared/security/current-session";

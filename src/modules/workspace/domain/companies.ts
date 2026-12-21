@@ -1,19 +1,7 @@
 /**
- * Client companies offered as suggestions in the Workspace (task and activity forms, filters).
- * Companies typed in records are still accepted and added to the suggestions.
+ * Client companies offered as suggestions in the Workspace (task and activity forms, filters) come from the
+ * companies registered by the administrator, plus the ones typed in records. There is no built-in list.
  */
-
-export const WORKSPACE_CLIENT_COMPANIES: readonly string[] = [
-  "PETMAX",
-  "Hotel Marina",
-  "Grupo CTV",
-  "Tetris",
-  "SUM Engenharia",
-  "LMSG",
-  "Origem ATTO",
-  "ENGEPAR",
-  "ECO Solution",
-];
 
 /** Comparison key for names: ignores case, accents and extra spaces. */
 export const nameKey = (name: string) =>

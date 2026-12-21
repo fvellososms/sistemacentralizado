@@ -3,6 +3,7 @@
  * Pure: builds subject, plain text, HTML and the optional photo attachment.
  */
 
+import { brand } from "../../../config/installation.ts";
 import {
   NC_GRAUS,
   NC_TIPOS,
@@ -83,7 +84,7 @@ export function buildNcNotificationEmail(nc: NcNotificationData, remetente = "Se
     "",
     "Atenciosamente,",
     remetente,
-    "FVelloso SMS",
+    brand.name,
   ].join("\n");
 
   const attachments: EmailAttachment[] = foto
@@ -110,7 +111,7 @@ export function buildNcNotificationEmail(nc: NcNotificationData, remetente = "Se
 <p style="margin:0 0 16px;white-space:pre-line">${escapeHtml(nc.descricao)}</p>
 <p>${escapeHtml(solicitacao)}</p>
 ${foto ? `<p>${escapeHtml(anexo!)}</p><img src="cid:${attachments[0].cid}" alt="Registro fotográfico da ${escapeHtml(numero)}" style="max-width:100%;border-radius:6px;border:1px solid #e2e8f0">` : ""}
-<p style="margin-top:24px">Atenciosamente,<br>${escapeHtml(remetente)}<br>FVelloso SMS</p>
+<p style="margin-top:24px">Atenciosamente,<br>${escapeHtml(remetente)}<br>${escapeHtml(brand.name)}</p>
 </div></body></html>`;
 
   return {

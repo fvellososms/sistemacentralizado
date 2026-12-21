@@ -29,7 +29,7 @@ export function UserAvatar({
     <span
       role="img"
       aria-label={name || "Usuário"}
-      className={`${className} rounded-full bg-gradient-to-br from-blue-600 to-slate-800 text-white font-semibold flex items-center justify-center select-none`}
+      className={`${className} rounded-full bg-gradient-to-br from-marca-ativo to-slate-800 text-white font-semibold flex items-center justify-center select-none`}
     >
       {nameInitials(name)}
     </span>

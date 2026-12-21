@@ -1,6 +1,7 @@
 /** The Friday e-mail to the manager (pure): how many deliveries are late, who is late and with what. */
 
 import type { EmailMessage } from "@/modules/quality/domain/nc-notification";
+import { brand, installation } from "../../../config/installation.ts";
 import { brtDate, type LateItem, type PersonRow, type WeeklyReport } from "./report.ts";
 
 /** Items listed for each person; the rest is summarized, so the e-mail stays short. */
@@ -78,7 +79,11 @@ export function resendNote(report: WeeklyReport): string {
   return `Este é o relatório de ${weekday}, ${day}. Ele não pôde ser enviado naquele dia e está sendo enviado agora; a situação das tarefas pode ter mudado desde então.`;
 }
 
-export function buildWeeklyReportEmail(report: WeeklyReport, to: string, options: { resend?: boolean } = {}): EmailMessage {
+/** "Prezado Fábio," (or "Prezado(a)," when the installation has no name to address). */
+export const greeting = (name: string) => (name ? `Prezado ${name},` : "Prezado(a),");
+
+export function buildWeeklyReportEmail(report: WeeklyReport, to: string, options: { resend?: boolean; recipientName?: string } = {}): EmailMessage {
+  const recipient = greeting(options.recipientName ?? installation.reportRecipientName);
   const counts = countLate(report);
   const late = report.people.filter((p) => linesOf(p).length > 0);
   const { day, time } = whenText(report);
@@ -103,28 +108,28 @@ export function buildWeeklyReportEmail(report: WeeklyReport, to: string, options
   const closing = "Segue em anexo o relatório semanal da equipe, em PDF.";
   const note = options.resend ? resendNote(report) : null;
   const text = [
-    "Prezado Fábio,",
+    recipient,
     ...(note ? [note] : []),
     intro,
     summary.map((s) => `• ${s}`).join("\n"),
     who,
     ...blocks.map((b) => [b.title, ...b.lines.map((l) => `• ${l}`)].join("\n")),
     closing,
-    "Atenciosamente,\nFVelloso SMS",
+    `Atenciosamente,\n${brand.name}`,
   ].join("\n\n");
 
   const html = `<!doctype html>
 <html lang="pt-BR"><body style="margin:0;padding:24px;background:#f8fafc;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;color:#0f172a">
 <div style="max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:28px">
-<p style="margin:0 0 16px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#64748b">Resumo semanal de entregas · FVelloso SMS</p>
-<p>Prezado Fábio,</p>
+<p style="margin:0 0 16px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#64748b">Resumo semanal de entregas · ${escapeHtml(brand.name)}</p>
+<p>${escapeHtml(recipient)}</p>
 ${note ? `<p style="background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:10px 12px">${escapeHtml(note)}</p>` : ""}
 <p>${escapeHtml(intro)}</p>
 <ul>${summary.map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ul>
 <p>${escapeHtml(who)}</p>
 ${blocks.map((b) => `<p style="margin-bottom:4px"><strong>${escapeHtml(b.title)}</strong></p><ul style="margin-top:0">${b.lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul>`).join("\n")}
 <p>${escapeHtml(closing)}</p>
-<p style="margin-top:24px">Atenciosamente,<br>FVelloso SMS</p>
+<p style="margin-top:24px">Atenciosamente,<br>${escapeHtml(brand.name)}</p>
 </div></body></html>`;
 
   return { to: to.trim(), subject: reportSubject(report, options.resend), text, html, attachments: [] };
@@ -138,7 +143,7 @@ export function buildWeeklyReportFailureEmail(friday: string, reason: string, to
     `O relatório semanal da equipe de sexta-feira, ${day}, não foi enviado ao destinatário.`,
     `Motivo: ${reason}`,
     "O sistema tenta de novo todos os dias, às 8h, até a próxima sexta-feira, e o aviso também aparece no sino do sistema.",
-    "Atenciosamente,\nFVelloso SMS",
+    `Atenciosamente,\n${brand.name}`,
   ].join("\n\n");
   const html = `<!doctype html>
 <html lang="pt-BR"><body style="margin:0;padding:24px;background:#f8fafc;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;color:#0f172a">
@@ -146,7 +151,7 @@ export function buildWeeklyReportFailureEmail(friday: string, reason: string, to
 <p><strong>Atenção:</strong> o relatório semanal da equipe de sexta-feira, ${escapeHtml(day)}, não foi enviado ao destinatário.</p>
 <p>Motivo: ${escapeHtml(reason)}</p>
 <p>O sistema tenta de novo todos os dias, às 8h, até a próxima sexta-feira, e o aviso também aparece no sino do sistema.</p>
-<p style="margin-top:24px">Atenciosamente,<br>FVelloso SMS</p>
+<p style="margin-top:24px">Atenciosamente,<br>${escapeHtml(brand.name)}</p>
 </div></body></html>`;
   return { to: to.trim(), subject: `Relatório semanal não enviado (sexta, ${day})`, text, html, attachments: [] };
 }

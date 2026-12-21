@@ -76,14 +76,7 @@ ALTER TABLE "user_profiles" ADD COLUMN "last_login_at" timestamp;--> statement-b
 ALTER TABLE "user_profiles" ADD COLUMN "created_at" timestamp DEFAULT now() NOT NULL;--> statement-breakpoint
 ALTER TABLE "nc_acoes" ADD CONSTRAINT "nc_acoes_nc_id_nao_conformidades_id_fk" FOREIGN KEY ("nc_id") REFERENCES "public"."nao_conformidades"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "nc_eventos" ADD CONSTRAINT "nc_eventos_nc_id_nao_conformidades_id_fk" FOREIGN KEY ("nc_id") REFERENCES "public"."nao_conformidades"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "projects" ADD CONSTRAINT "projects_client_company_id_client_companies_id_fk" FOREIGN KEY ("client_company_id") REFERENCES "public"."client_companies"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
--- Dados iniciais: empresas clientes, vínculo das obras existentes e o administrador principal.
-INSERT INTO "client_companies" ("name") VALUES
-	('PETMAX'), ('Hotel Marina'), ('Grupo CTV'), ('Tetris'), ('SUM Engenharia'),
-	('LSMG'), ('Origem ATTO'), ('ENGEPAR'), ('ECO Solution')
-ON CONFLICT ("name") DO NOTHING;--> statement-breakpoint
-UPDATE "projects" SET "client_company_id" = (SELECT "id" FROM "client_companies" WHERE "name" = 'Hotel Marina')
-WHERE "name" ILIKE 'Hotel Marina%' AND "client_company_id" IS NULL;--> statement-breakpoint
-UPDATE "projects" SET "client_company_id" = (SELECT "id" FROM "client_companies" WHERE "name" = 'LSMG')
-WHERE ("name" ILIKE 'LMSG%' OR "name" ILIKE 'LSMG%') AND "client_company_id" IS NULL;--> statement-breakpoint
-UPDATE "user_profiles" SET "access_level" = 'admin' WHERE lower("email") = 'fvellososms@gmail.com';
+ALTER TABLE "projects" ADD CONSTRAINT "projects_client_company_id_client_companies_id_fk" FOREIGN KEY ("client_company_id") REFERENCES "public"."client_companies"("id") ON DELETE set null ON UPDATE no action;
+
+-- Os dados que ficavam aqui (empresas, obras e pessoas da FVelloso) saíram: um banco novo nasce vazio.
+-- Em bancos que já aplicaram esta migração nada muda. Detalhes em docs/white-label/levantamento.md.
