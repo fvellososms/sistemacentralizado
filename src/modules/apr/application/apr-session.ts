@@ -26,13 +26,6 @@ export interface ObraSessao {
   endereco: string | null;
 }
 
-export const DEFAULT_OBRA_SESSAO: ObraSessao = {
-  id: 1,
-  codigo: "HM-01",
-  nome: "Hotel Marina",
-  endereco: "Endereço Hotel Marina",
-};
-
 const SESSION_CACHE_TTL_MS = 30_000;
 const usuarioCache = new Map<string, { value: UsuarioSessao; expiresAt: number }>();
 const obraCache = new Map<string, { value: ObraSessao | null; expiresAt: number }>();
@@ -86,7 +79,7 @@ export async function garantirObra(projeto: { codigo: string; nome: string; ende
   return criada.id;
 }
 
-/** Site of the request: the one in the cookie, else the first active one, else (empty or unreachable database) a default. */
+/** Site of the request: the one in the cookie, else the first active one, else null (no project registered yet, or the database is unreachable). */
 export async function getObraAtual(): Promise<ObraSessao | null> {
   try {
     const store = await cookies();
@@ -99,30 +92,13 @@ export async function getObraAtual(): Promise<ObraSessao | null> {
     let row = Number.isFinite(id) ? await people.findObraById(id) : null;
     row ??= await people.findFirstActiveObra();
 
-    if (!row) {
-      try {
-        const inserted = await people.insertObra({
-          codigo: DEFAULT_OBRA_SESSAO.codigo,
-          nome: DEFAULT_OBRA_SESSAO.nome,
-          endereco: DEFAULT_OBRA_SESSAO.endereco,
-          ativo: true,
-        });
-        if (inserted) {
-          const result = { id: inserted.id, codigo: inserted.codigo, nome: inserted.nome, endereco: inserted.endereco };
-          obraCache.set(cacheKey, { value: result, expiresAt: Date.now() + SESSION_CACHE_TTL_MS });
-          return result;
-        }
-      } catch {
-        // Fallback in case the database is unavailable
-      }
-      return DEFAULT_OBRA_SESSAO;
-    }
+    if (!row) return null;
 
     const result = { id: row.id, codigo: row.codigo, nome: row.nome, endereco: row.endereco };
     obraCache.set(cacheKey, { value: result, expiresAt: Date.now() + SESSION_CACHE_TTL_MS });
     return result;
   } catch (error) {
-    console.warn("getObraAtual: banco indisponível, retornando fallback.", error);
-    return DEFAULT_OBRA_SESSAO;
+    console.warn("getObraAtual: banco indisponível.", error);
+    return null;
   }
 }

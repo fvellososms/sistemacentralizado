@@ -538,7 +538,7 @@ export default function DashboardPage() {
                 Responsável técnico
               </div>
               <div className="text-slate-600">
-                {activeProject?.managerName || "Eng. Roberto Albuquerque"}
+                {activeProject?.managerName || "Não informado"}
               </div>
               <div className="text-slate-400 text-[11px] mt-0.5">
                 {activeProject?.companyName}

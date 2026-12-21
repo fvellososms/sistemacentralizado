@@ -7,7 +7,6 @@ import { ConfirmModal } from "@/components/ConfirmModal";
 import { Button } from "@/components/ui";
 import { useApp } from "@/context/AppContext";
 import {
-  WORKSPACE_CLIENT_COMPANIES,
   activitiesToCsv,
   distinctParticipantNames,
   distinctValues,
@@ -30,7 +29,7 @@ import { ActivityTable } from "./ActivityTable";
 import { QuantityBars, SendStatusDonut, TeamDeliveries, WeeklyTrendChart } from "./charts";
 import { SectionLabel } from "./TaskBoardSection";
 import { TaskBoardSummaryPanel } from "./TaskBoardView";
-import { NO_ACTIVITIES, NO_TASKS, NO_TEAM, fetchActivities, fetchTasks, notifyTasksChanged, fetchClientCompanyNames, fetchTeam } from "./api";
+import { NO_ACTIVITIES, NO_COMPANIES, NO_TASKS, NO_TEAM, fetchActivities, fetchTasks, notifyTasksChanged, fetchClientCompanyNames, fetchTeam } from "./api";
 import {
   Avatar,
   EmptyPanel,
@@ -92,7 +91,7 @@ export function WorkspaceActivitiesView({ variant }: { variant: Variant }) {
     reloadActivities();
     reloadTasks();
   };
-  const { data: clientCompanies } = useFetched(fetchClientCompanyNames, WORKSPACE_CLIENT_COMPANIES);
+  const { data: clientCompanies } = useFetched(fetchClientCompanyNames, NO_COMPANIES);
   const { data: team } = useFetched(fetchTeam, NO_TEAM);
   const [filters, setFilters] = useState<ActivityFilters>(EMPTY_FILTERS);
   // kind decides the form: visits and manual activities have different fields

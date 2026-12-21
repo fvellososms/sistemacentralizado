@@ -1,3 +1,4 @@
+import { moduleEnabled } from "@/config/installation";
 import { buildNovidadeNotices, notify } from "@/modules/notifications/server";
 import { listActiveUserIds } from "@/modules/users/server";
 import { parseChangelog } from "../domain/changelog";
@@ -8,6 +9,7 @@ import { listarNovidades } from "./novidades";
  * release. Idempotent (each notice has a key), so running it again does not repeat notices.
  */
 export async function avisarNovidadesATodos(texto: string): Promise<{ versoes: number; pessoas: number }> {
+  if (!moduleEnabled("novidades")) return { versoes: 0, pessoas: 0 };
   const versoes = parseChangelog(texto);
   const pessoas = await listActiveUserIds();
   for (const id of pessoas) await notify(buildNovidadeNotices(id, versoes));

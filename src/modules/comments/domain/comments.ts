@@ -3,6 +3,7 @@
  * A mention is stored inside the text as @[Name](u:ID): the id is what counts, the name is only shown.
  */
 
+import { brand } from "../../../config/installation.ts";
 import type { EmailMessage } from "../../quality/domain/nc-notification.ts";
 import type { NoticeDraft } from "../../notifications/domain/notifications.ts";
 
@@ -147,8 +148,8 @@ const escapeHtml = (v: string) =>
 export function buildMentionEmail(to: string, recipientName: string, authorName: string, target: CommentTarget, text: string): EmailMessage {
   const comentario = plainText(text).trim();
   const intro = `${authorName} mencionou você em ${target.label}:`;
-  const subject = `${authorName} mencionou você no FVelloso SMS`;
-  const plain = [`Olá, ${recipientName}.`, intro, `“${comentario}”`, "Acesse o sistema para responder.", "FVelloso SMS"].join("\n\n");
+  const subject = `${authorName} mencionou você no ${brand.name}`;
+  const plain = [`Olá, ${recipientName}.`, intro, `“${comentario}”`, "Acesse o sistema para responder.", brand.name].join("\n\n");
   const html = `<!doctype html>
 <html lang="pt-BR"><body style="margin:0;padding:24px;background:#f8fafc;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;color:#0f172a">
 <div style="max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:28px">
@@ -156,7 +157,7 @@ export function buildMentionEmail(to: string, recipientName: string, authorName:
 <p>${escapeHtml(intro)}</p>
 <blockquote style="margin:0;padding:8px 14px;border-left:3px solid #94a3b8;color:#334155;white-space:pre-line">${escapeHtml(comentario)}</blockquote>
 <p>Acesse o sistema para responder.</p>
-<p style="margin-top:24px">FVelloso SMS</p>
+<p style="margin-top:24px">${escapeHtml(brand.name)}</p>
 </div></body></html>`;
   return { to: to.trim(), subject, text: plain, html, attachments: [] };
 }

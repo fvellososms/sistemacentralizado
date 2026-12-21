@@ -1,7 +1,6 @@
 import { AppError } from "@/shared/errors/AppError";
 import { withDatabase } from "@/shared/errors/with-database";
 import { recordAudit } from "@/modules/audit/server";
-import { WORKSPACE_CLIENT_COMPANIES } from "@/modules/workspace/domain/companies";
 import type { SessionUser } from "@/modules/users/application/session";
 import { normalizeClientCompany, validateClientCompany, type ClientCompanyInput } from "../domain/client-companies";
 import { defaultClientCompanyRepository, type ClientCompanyRepository } from "../infrastructure/client-company-repository";
@@ -10,14 +9,13 @@ export async function listClientCompanies(repo: ClientCompanyRepository = defaul
   return withDatabase(() => repo.list());
 }
 
-/** Names offered as suggestions in forms. Falls back to the fixed list when the database is unavailable. */
+/** Names offered as suggestions in forms: the active companies registered by the administrator. */
 export async function listActiveClientCompanyNames(repo: ClientCompanyRepository = defaultClientCompanyRepository): Promise<string[]> {
   try {
-    const names = (await repo.list()).filter((c) => c.active).map((c) => c.name);
-    return names.length ? names : [...WORKSPACE_CLIENT_COMPANIES];
+    return (await repo.list()).filter((c) => c.active).map((c) => c.name);
   } catch (error) {
-    console.warn("listActiveClientCompanyNames: banco indisponível, usando a lista fixa.", error);
-    return [...WORKSPACE_CLIENT_COMPANIES];
+    console.warn("listActiveClientCompanyNames: banco indisponível.", error);
+    return [];
   }
 }
 

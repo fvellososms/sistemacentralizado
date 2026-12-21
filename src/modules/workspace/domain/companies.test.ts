@@ -1,10 +1,11 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { WORKSPACE_CLIENT_COMPANIES, mergeNames } from "./companies.ts";
+import { mergeNames } from "./companies.ts";
 
 describe("Workspace client companies", () => {
   it("has no blank or duplicated names", () => {
-    assert.deepEqual(mergeNames(WORKSPACE_CLIENT_COMPANIES).length, WORKSPACE_CLIENT_COMPANIES.length);
+    assert.deepEqual(mergeNames(["Atlas", "atlas", " ", "Beta"]), ["Atlas", "Beta"]);
+    assert.deepEqual(mergeNames([]), []);
   });
 
   it("merges lists sorted, ignoring case, accents and extra spaces", () => {

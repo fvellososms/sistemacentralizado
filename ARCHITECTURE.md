@@ -239,7 +239,12 @@ npm run typecheck
 
 O runner do Node não resolve o alias `@/`, então os testes cobrem só `domain/` (imports relativos). Casos de uso e consultas foram verificados em Postgres descartável, nunca no banco de produção: a APR foi validada pelas rotas HTTP reais (76 verificações, incluindo disputas simultâneas) contra uma cópia do app sem arquivos `.env`.
 
+### Obras
+As obras vêm **só do banco** (`getProjects`, `modules/projects`): não existe lista fixa, e uma instalação nova começa sem nenhuma (`AppLayout` mostra `NoProjectsNotice` nas telas que dependem de obra, conforme `shared/navigation/obra-scope.ts`). Com o banco fora do ar, `getProjects` serve a última lista lida ou responde 503; o navegador mantém a lista que já tinha. O RDO recusa (404) uma obra que não existe.
+
 ### Migrações
+As migrações **só montam a estrutura**: um banco novo nasce vazio (sem empresas, obras, pessoas nem checklists), e um teste (`src/db/migrations.test.ts`) impede que `INSERT` ou e-mails voltem a entrar nelas. Dados opcionais ficam em `drizzle/seeds/` e rodam à mão. O primeiro administrador de uma instalação nova é criado com `DATABASE_URL=... npm run criar-admin -- --email ... --nome "..."` (senha temporária mostrada uma vez, troca obrigatória; recusa rodar se já houver administrador). O executor só compara a data de cada migração com a última aplicada, por isso limpar migrações antigas não altera bancos que já as aplicaram.
+
 Não rode `drizzle-kit migrate` contra produção sem o responsável. A migração `0019_comentarios_notificacoes_origem.sql` (tabelas `comentarios` e `notificacoes` e coluna `origem`) já está aplicada em produção.
 
 ---

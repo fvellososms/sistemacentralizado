@@ -8,10 +8,10 @@ Esforço: **P** = horas, **M** = alguns dias, **G** = uma ou duas semanas.
 
 | # | Achado | Por que importa | Solução | Esforço |
 |---|---|---|---|---|
-| 1 | A migração `0013_usuarios_equipe` cria **3 contas de colaboradores reais**, com e-mail e senha já definida | Um banco novo de cliente nasceria com essas pessoas e elas conseguiriam entrar | Tirar os dados das migrações e criar o primeiro administrador do cliente por um comando de instalação | P |
-| 2 | As migrações `0005` e `0010` criam **empresas e uma obra de clientes da FVelloso** (PETMAX, Hotel Marina, LMSG e outras) | O cliente veria os clientes da FVelloso na lista | Mover para um "script de dados de exemplo", fora das migrações | P |
-| 3 | A migração `0009` traz **modelos de checklist** prontos | É conteúdo útil, mas vem do FVCheck | Manter como opção, com a autorização do autor | P |
-| 4 | O arquivo de obras fixas (`STATIC_PROJECTS`) é gravado no banco na primeira consulta | Toda instalação nova ganharia "Hotel Marina", "Smart Fit Leme" e "LMSG Galpão 29" | Remover, deixando só o cadastro pelo administrador | P |
+| 1 | ~~A migração `0013_usuarios_equipe` cria **3 contas de colaboradores reais**, com e-mail e senha já definida~~ **Feito**: a migração só tem estrutura e o primeiro administrador sai de `npm run criar-admin` | Um banco novo de cliente nasceria com essas pessoas e elas conseguiriam entrar | — | — |
+| 2 | ~~As migrações `0005` e `0010` criam **empresas e uma obra de clientes da FVelloso**~~ **Feito** | O cliente veria os clientes da FVelloso na lista | — | — |
+| 3 | ~~A migração `0009` traz **modelos de checklist** prontos~~ **Feito**: agora é opcional, em `drizzle/seeds/` | É conteúdo útil, mas vem do FVCheck | Instalar só com a autorização do autor | — |
+| 4 | ~~O arquivo de obras fixas (`STATIC_PROJECTS`) é gravado no banco na primeira consulta~~ **Feito**: removido; um cliente novo começa sem obras e vê o aviso para cadastrar | Toda instalação nova ganharia obras que não são dela | — | — |
 | 5 | O administrador principal é definido por um e-mail fixo no código (`DEFAULT_PROFILE`) | Quem tem esse e-mail vira administrador de qualquer instalação | Passar para uma configuração por instalação | P |
 | 6 | O script `seed-apr` e o `seed` têm senha fixa, nome e e-mail de pessoas | Risco de rodar em banco de cliente | Remover ou deixar só em ambiente de desenvolvimento | P |
 | 7 | A chave de sessão, se não configurada, é derivada do endereço do banco | Em instalações novas, sem `SESSION_SECRET`, a segurança fica fraca | Tornar a variável obrigatória | P |

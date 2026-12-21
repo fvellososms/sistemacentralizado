@@ -1,15 +1,21 @@
 "use client";
 
 import React, { ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { useApp } from "@/context/AppContext";
+import { telaUsaObraAtiva } from "@/shared/navigation/obra-scope";
 import { Sidebar } from "./Sidebar";
 import { BottomNav } from "./BottomNav";
 import { TopHeader } from "./TopHeader";
 import { RdoModal } from "./RdoModal";
 import { DatabaseStatusBanner } from "./DatabaseStatusBanner";
+import { NoProjectsNotice } from "./NoProjectsNotice";
 
 export function AppLayout({ children }: { children: ReactNode }) {
-  const { isCreateModalOpen, closeCreateModal, createModalInitialDate } = useApp();
+  const { isCreateModalOpen, closeCreateModal, createModalInitialDate, projects, projectsLoaded, projectsFailed, profile } = useApp();
+  const pathname = usePathname();
+  // A new installation has no project: the screens that need one explain it instead of staying empty.
+  const withoutProjects = projectsLoaded && !projectsFailed && projects.length === 0 && telaUsaObraAtiva(pathname);
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-[#F7F9FB] text-[#1F2A37]">
@@ -21,7 +27,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         <TopHeader />
         <main className="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto">
           <DatabaseStatusBanner />
-          {children}
+          {withoutProjects ? <NoProjectsNotice isAdmin={profile?.accessLevel === "admin"} /> : children}
         </main>
       </div>
 

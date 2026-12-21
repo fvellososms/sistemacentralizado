@@ -1,5 +1,17 @@
 @import "tailwindcss";
 
+/* Colors of the brand. These defaults are the ones the system always used; a customer's installation overrides them
+   (see themeCss in config/installation.ts). */
+@theme {
+  --color-marca: #1372B9;
+  --color-marca-hover: #0F5F9C;
+  --color-marca-claro: oklch(62.3% 0.214 259.815);
+  --color-marca-escuro: oklch(48.8% 0.243 264.376);
+  --color-marca-realce: oklch(70.7% 0.165 254.624);
+  --color-marca-suave: oklch(80.9% 0.105 251.813);
+  --color-marca-ativo: oklch(54.6% 0.245 262.881);
+}
+
 @layer base {
   :root {
     /* Refined modern palette - softer, more sophisticated */

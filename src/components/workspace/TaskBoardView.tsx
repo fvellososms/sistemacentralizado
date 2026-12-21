@@ -4,8 +4,8 @@ import React, { useMemo } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { AppLayout } from "@/components/AppLayout";
-import { WORKSPACE_CLIENT_COMPANIES, distinctValues, mergeNames, summarizeTaskBoard, todayInSaoPaulo } from "@/modules/workspace";
-import { NO_ACTIVITIES, NO_TASKS, fetchActivities, fetchClientCompanyNames, fetchTasks } from "./api";
+import { distinctValues, mergeNames, summarizeTaskBoard, todayInSaoPaulo } from "@/modules/workspace";
+import { NO_ACTIVITIES, NO_COMPANIES, NO_TASKS, fetchActivities, fetchClientCompanyNames, fetchTasks } from "./api";
 import { SectionLabel, TaskBoardSection, TaskSummaryCards } from "./TaskBoardSection";
 import { Panel, WorkspaceHeader, useFetched } from "./shared";
 
@@ -13,7 +13,7 @@ import { Panel, WorkspaceHeader, useFetched } from "./shared";
 export function TaskBoardView({ abrirNova = false }: { abrirNova?: boolean }) {
   // Activities only feed the company suggestions of the task form (collaborators are the system users).
   const { data: activities } = useFetched(fetchActivities, NO_ACTIVITIES);
-  const { data: clientCompanies } = useFetched(fetchClientCompanyNames, WORKSPACE_CLIENT_COMPANIES);
+  const { data: clientCompanies } = useFetched(fetchClientCompanyNames, NO_COMPANIES);
   const companies = useMemo(() => mergeNames(clientCompanies, distinctValues(activities, "company")), [clientCompanies, activities]);
 
   return (

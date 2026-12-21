@@ -335,7 +335,7 @@ export const aprControle = pgTable("apr_controle", {
 // ---------------------------------------------------------------------------
 export const naoConformidades = pgTable("nao_conformidades", {
   id: serial("id").primaryKey(),
-  // No FK: the active project may come from STATIC_PROJECTS; the name is kept as a snapshot.
+  // No FK: the name is kept as a snapshot, so the record stays readable if the project is renamed.
   projectId: integer("project_id").notNull(),
   projectName: varchar("project_name", { length: 255 }),
   tipo: varchar("tipo", { length: 30 }).notNull(), // sst, qualidade, ambiental, documental

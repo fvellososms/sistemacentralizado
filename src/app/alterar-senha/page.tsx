@@ -2,9 +2,10 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import { KeyRound, LogOut, ShieldAlert } from "lucide-react";
 import logo from "@/assets/images/logofvelloso.png";
+import { BrandImage } from "@/components/BrandImage";
+import { brand } from "@/config/installation";
 import { useApp } from "@/context/AppContext";
 import { PASSWORD_MIN_LENGTH, validatePasswordStrength } from "@/modules/users";
 import { logout } from "@/components/auth/logout";
@@ -54,11 +55,11 @@ export default function AlterarSenhaPage() {
     >
       <div className="w-full max-w-md bg-white rounded-3xl px-7 pb-7 pt-4 sm:px-9 sm:pb-9 shadow-2xl shadow-black/40">
         <div className="flex justify-center">
-          <Image src={logo} alt="FVelloso — Consultoria em SMS" className="w-28 h-28 object-contain" priority />
+          <BrandImage builtIn={logo} custom={brand.logo} alt={[brand.company, brand.tagline].filter(Boolean).join(" — ")} className="w-28 h-28 object-contain" size={{ width: 112, height: 112 }} priority />
         </div>
         <div className="mb-5 text-center">
-          <div className="mx-auto mb-3 w-11 h-11 rounded-2xl bg-[#1372B9]/10 flex items-center justify-center">
-            <KeyRound className="w-5 h-5 text-[#1372B9]" />
+          <div className="mx-auto mb-3 w-11 h-11 rounded-2xl bg-marca/10 flex items-center justify-center">
+            <KeyRound className="w-5 h-5 text-marca" />
           </div>
           <h1 className="text-[20px] font-semibold text-slate-900 tracking-tight">Defina a sua senha</h1>
           <p className="text-[13px] text-slate-500 mt-1">
@@ -92,7 +93,7 @@ export default function AlterarSenhaPage() {
           <button
             type="submit"
             disabled={saving}
-            className="w-full h-12 mt-1 rounded-2xl text-white font-semibold text-[14px] bg-[#1372B9] hover:bg-[#0F5F9C] transition disabled:opacity-60 shadow-lg shadow-[#1372B9]/25"
+            className="w-full h-12 mt-1 rounded-2xl text-white font-semibold text-[14px] bg-marca hover:bg-marca-hover transition disabled:opacity-60 shadow-lg shadow-[#1372B9]/25"
           >
             {saving ? "Salvando…" : "Salvar e continuar"}
           </button>

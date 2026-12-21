@@ -4,7 +4,7 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 import { useRouter } from "next/navigation";
 
 import type { Project } from "@/modules/projects/domain/types";
-import { STATIC_PROJECTS } from "@/modules/projects/domain/constants";
+import { notifySite } from "@/components/ui";
 import type { UserProfile } from "@/modules/users/domain/types";
 import { DEFAULT_PROFILE } from "@/modules/users/domain/constants";
 import { mergeUserProfile, parseStoredUserSession } from "@/modules/users/domain/rules";
@@ -14,6 +14,10 @@ export type { Project, UserProfile };
 
 interface AppContextType {
   projects: Project[];
+  /** True after the first attempt to read the projects, whether it worked or not. */
+  projectsLoaded: boolean;
+  /** True when the last attempt failed: an empty list then means "unknown", not "no project registered". */
+  projectsFailed: boolean;
   activeProject: Project | null;
   setActiveProject: (p: Project) => void;
   profile: UserProfile | null;
@@ -31,8 +35,9 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [projects, setProjects] = useState<Project[]>(STATIC_PROJECTS);
-  const [activeProject, setActiveProjectState] = useState<Project | null>(STATIC_PROJECTS[0]);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [activeProject, setActiveProjectState] = useState<Project | null>(null);
+  const [projectsFailed, setProjectsFailed] = useState(false);
   const [profile, setProfileState] = useState<UserProfile | null>(DEFAULT_PROFILE);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [createModalInitialDate, setCreateModalInitialDate] = useState<string | undefined>(undefined);
@@ -74,38 +79,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const refreshProjects = async () => {
     try {
       const res = await fetch("/api/projects");
+      if (!res.ok) throw new Error(`Falha ao carregar as obras (${res.status}).`);
       const data = await res.json();
-
-      let all = [...STATIC_PROJECTS];
-      if (data.projects && Array.isArray(data.projects) && data.projects.length > 0) {
-        const dbNames = data.projects.map((p: Project) => p.name);
-        const filteredStatic = STATIC_PROJECTS.filter((p) => !dbNames.includes(p.name));
-        all = [...data.projects, ...filteredStatic];
-      }
+      const all: Project[] = Array.isArray(data.projects) ? data.projects : [];
 
       setProjects(all);
+      setProjectsFailed(false);
       setActiveProjectState((prev) => {
         const savedId =
           typeof window !== "undefined"
             ? Number(localStorage.getItem("rdo_active_project_id"))
             : NaN;
-        // The saved choice wins: `prev` starts as the first static project, not as what the user selected.
+        // The saved choice wins over what is selected before the list arrives.
         const targetId = savedId > 0 ? savedId : prev?.id;
-        if (targetId !== undefined) {
-          const found = all.find((p: Project) => p.id === targetId);
-          if (found) {
-            if (prev && prev.id === found.id && prev.name === found.name) {
-              return prev;
-            }
-            return found;
-          }
-        }
-        return all[0];
+        const found = targetId !== undefined ? all.find((p) => p.id === targetId) : undefined;
+        if (found) return prev && prev.id === found.id && prev.name === found.name ? prev : found;
+        return all[0] ?? null;
       });
     } catch (e) {
+      // Keeps what is already on screen; the lists stay as they were.
       console.error("Failed to load projects:", e);
-      setProjects(STATIC_PROJECTS);
-      setActiveProjectState((prev) => prev || STATIC_PROJECTS[0]);
+      setProjectsFailed(true);
     } finally {
       setProjetosCarregados(true);
     }
@@ -186,6 +180,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const openCreateModal = (initialDate?: string) => {
+    if (!activeProject) {
+      notifySite("Cadastre uma obra em Administração antes de registrar um RDO.", "warning");
+      return;
+    }
     setCreateModalInitialDate(initialDate);
     setIsCreateModalOpen(true);
   };
@@ -199,6 +197,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     <AppContext.Provider
       value={{
         projects,
+        projectsLoaded: projetosCarregados,
+        projectsFailed,
         activeProject,
         setActiveProject,
         profile,

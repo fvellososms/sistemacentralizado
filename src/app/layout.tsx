@@ -2,10 +2,11 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
+import { brand, themeCss } from "@/config/installation";
 
 export const metadata: Metadata = {
-  title: "RDO — Registro Diário de Obra",
-  description: "Sistema moderno e responsivo para gestão de registro diário de obra (RDO) e relatórios semanais (RSO) em canteiros de construção.",
+  title: brand.pageTitle,
+  description: brand.pageDescription,
 };
 
 export const viewport: Viewport = {
@@ -26,6 +27,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
           rel="stylesheet"
         />
+        {themeCss() && <style dangerouslySetInnerHTML={{ __html: themeCss() }} />}
       </head>
       <body className="bg-slate-50 text-slate-900 selection:bg-blue-100 selection:text-blue-900">
         <Providers>{children}</Providers>

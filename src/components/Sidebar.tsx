@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import logo from "@/assets/images/logofvelloso.png";
+import { brand } from "@/config/installation";
 import { usePathname, useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { logout } from "@/components/auth/logout";
@@ -31,15 +32,15 @@ export function Sidebar() {
       {/* Brand */}
       <div className="px-6 pt-6 pb-5">
         <div className="flex items-center gap-2.5">
-          <div className="relative w-9 h-9 rounded-[8px] overflow-hidden bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center shadow-lg shadow-blue-500/20">
-              <img src={logo.src as string} alt="logo"/>
+          <div className="relative w-9 h-9 rounded-[8px] overflow-hidden bg-gradient-to-br from-marca-claro to-marca-escuro flex items-center justify-center shadow-lg shadow-marca-claro/20">
+              <img src={brand.logo ?? (logo.src as string)} alt="logo"/>
             </div>
           <div className="flex-1">
             <h1 className="font-semibold text-[15px] tracking-tight text-white leading-tight">
-              FVelloso SMS
+              {brand.name}
             </h1>
             <p className="text-[11px] text-slate-400 font-medium tracking-wide uppercase">
-              Gestão Tecnológica de Obras
+              {brand.subtitle}
             </p>
           </div>
         </div>
@@ -57,11 +58,11 @@ export function Sidebar() {
               <UserAvatar
                 name={profile?.name}
                 url={profile?.avatarUrl}
-                className="w-10 h-10 text-[13px] ring-2 ring-white/10 group-hover:ring-blue-400/40 transition"
+                className="w-10 h-10 text-[13px] ring-2 ring-white/10 group-hover:ring-marca-realce/40 transition"
               />
             </div>
             <div className="flex-1 min-w-0">
-              <div className="font-medium text-[13px] text-white truncate group-hover:text-blue-300 transition">
+              <div className="font-medium text-[13px] text-white truncate group-hover:text-marca-suave transition">
                 {profile?.name || "Usuário"}
               </div>
             </div>
@@ -90,7 +91,7 @@ export function Sidebar() {
                     }`}
                   >
                     <Icon
-                      className={`w-[17px] h-[17px] shrink-0 transition ${isActive ? "text-blue-600" : "text-slate-400 group-hover:text-slate-200"}`}
+                      className={`w-[17px] h-[17px] shrink-0 transition ${isActive ? "text-marca-ativo" : "text-slate-400 group-hover:text-slate-200"}`}
                       strokeWidth={isActive ? 2.2 : 1.7}
                     />
                     <span className="flex-1">{link.label}</span>

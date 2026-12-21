@@ -2,8 +2,9 @@
 
 import React from "react";
 import Link from "next/link";
-import Image from "next/image";
 import logo from "@/assets/images/logofvelloso.png";
+import { BrandImage } from "./BrandImage";
+import { brand } from "@/config/installation";
 import { usePathname } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { telaUsaObraAtiva } from "@/shared/navigation/obra-scope";
@@ -40,10 +41,12 @@ export function TopHeader() {
         <div className="flex items-center justify-between gap-2 md:hidden">
           <div className="flex items-center gap-2 min-w-0">
             <Link href="/dashboard" className="flex items-center shrink-0">
-              <Image
-                src={logo}
-                alt="FVelloso SMS"
+              <BrandImage
+                builtIn={logo}
+                custom={brand.logo}
+                alt={brand.name}
                 className="h-7 w-auto object-contain"
+                size={{ width: 112, height: 28 }}
                 priority
               />
             </Link>

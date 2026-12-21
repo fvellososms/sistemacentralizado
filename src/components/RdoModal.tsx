@@ -721,7 +721,7 @@ export function RdoModal({
               <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="text-[13px] font-semibold text-slate-900 truncate">
-                    {activeProject?.companyName || "Construtora Aliança S/A"} — Equipe Própria
+                    {activeProject?.companyName || "Empresa"} — Equipe Própria
                   </div>
                   <div className="text-[11px] text-slate-500">
                     Funcionários diretos

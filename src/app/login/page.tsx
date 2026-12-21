@@ -3,10 +3,11 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { safeNextPath } from "@/shared/security/route-access";
-import Image from "next/image";
 import { Lock, Mail, ShieldAlert, ArrowRight, Eye, EyeOff } from "lucide-react";
 
 import logo from "@/assets/images/logofvelloso.png";
+import { BrandImage } from "@/components/BrandImage";
+import { brand, brandLine } from "@/config/installation";
 
 import { useApp } from "@/context/AppContext";
 import { DEFAULT_PROFILE, mergeUserProfile, parseStoredUserSession } from "@/modules/users";
@@ -86,10 +87,10 @@ export default function LoginPage() {
       className="min-h-screen flex items-center justify-center p-4 sm:p-6 relative overflow-hidden"
       style={{ background: "linear-gradient(160deg, #0B1220 0%, #0F1E36 55%, #0B1220 100%)" }}
     >
-      {/* Decorative gradient orbs in the FVelloso brand blue */}
+      {/* Decorative gradient orbs in the brand color */}
       <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute -top-40 -right-40 w-[600px] h-[600px] rounded-full bg-[#1372B9]/20 blur-3xl" />
-        <div className="absolute -bottom-40 -left-40 w-[500px] h-[500px] rounded-full bg-[#1372B9]/10 blur-3xl" />
+        <div className="absolute -top-40 -right-40 w-[600px] h-[600px] rounded-full bg-marca/20 blur-3xl" />
+        <div className="absolute -bottom-40 -left-40 w-[500px] h-[500px] rounded-full bg-marca/10 blur-3xl" />
       </div>
 
       <div className="relative w-full max-w-md">
@@ -97,10 +98,12 @@ export default function LoginPage() {
         <div className="bg-white rounded-3xl px-7 pb-7 pt-4 sm:px-9 sm:pb-9 shadow-2xl shadow-black/40">
           {/* Brand */}
           <div className="flex justify-center">
-            <Image
-              src={logo}
-              alt="FVelloso — Consultoria em SMS"
+            <BrandImage
+              builtIn={logo}
+              custom={brand.logo}
+              alt={[brand.company, brand.tagline].filter(Boolean).join(" — ")}
               className="w-40 h-40 object-contain"
+              size={{ width: 160, height: 160 }}
               priority
             />
           </div>
@@ -110,7 +113,7 @@ export default function LoginPage() {
               Entrar na plataforma
             </h1>
             <p className="text-[13px] text-slate-500 mt-1">
-              Gestão de SMS e registro diário de obra.
+              {brand.loginSlogan}
             </p>
           </div>
 
@@ -127,7 +130,7 @@ export default function LoginPage() {
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="relative group">
               <Mail
-                className="absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-slate-400 group-focus-within:text-[#1372B9] transition-colors pointer-events-none"
+                className="absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-slate-400 group-focus-within:text-marca transition-colors pointer-events-none"
                 strokeWidth={1.8}
               />
               <input
@@ -150,7 +153,7 @@ export default function LoginPage() {
 
             <div className="relative group">
               <Lock
-                className="absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-slate-400 group-focus-within:text-[#1372B9] transition-colors pointer-events-none"
+                className="absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-slate-400 group-focus-within:text-marca transition-colors pointer-events-none"
                 strokeWidth={1.8}
               />
               <input
@@ -186,7 +189,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full h-12 mt-2 flex items-center justify-center gap-2 px-6 rounded-2xl text-white font-semibold text-[14px] bg-[#1372B9] hover:bg-[#0F5F9C] transition active:scale-[0.98] disabled:opacity-60 shadow-lg shadow-[#1372B9]/25"
+              className="w-full h-12 mt-2 flex items-center justify-center gap-2 px-6 rounded-2xl text-white font-semibold text-[14px] bg-marca hover:bg-marca-hover transition active:scale-[0.98] disabled:opacity-60 shadow-lg shadow-marca/25"
             >
               {isLoading ? (
                 <span className="flex items-center gap-2">
@@ -214,7 +217,7 @@ export default function LoginPage() {
         </div>
 
         <p className="mt-6 text-center text-[11px] text-slate-500 uppercase tracking-wider">
-          FVelloso SMS · Consultoria em SMS
+          {brandLine(brand)}
         </p>
       </div>
     </div>

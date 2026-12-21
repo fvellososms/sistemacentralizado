@@ -10,7 +10,6 @@ import {
   rdoPhotos,
 } from "@/db/schema";
 import { eq, desc, and, like, inArray } from "drizzle-orm";
-import { STATIC_PROJECTS } from "@/modules/projects";
 import { isDatabaseUnavailableError } from "@/shared/errors/database-errors";
 import type { CreateRdoInput } from "../domain/types";
 import {
@@ -235,10 +234,7 @@ export class DrizzleRdoRepository implements RdoRepository {
         db.select().from(rdoPhotos).where(eq(rdoPhotos.rdoId, id)),
       ]);
 
-      const project =
-        projectResult[0] ??
-        STATIC_PROJECTS.find((p) => p.id === rdo.projectId) ??
-        null;
+      const project = projectResult[0] ?? null;
 
       return {
         ...rdo,
@@ -308,23 +304,7 @@ export class DrizzleRdoRepository implements RdoRepository {
           .where(eq(projects.id, data.projectId))
           .limit(1);
 
-        if (existingProject.length === 0) {
-          const staticMatch =
-            STATIC_PROJECTS.find((p) => p.id === data.projectId) ?? STATIC_PROJECTS[0];
-          await tx
-            .insert(projects)
-            .values({
-              id: data.projectId,
-              name: staticMatch.name,
-              code: staticMatch.code,
-              companyName: staticMatch.companyName,
-              address: staticMatch.address,
-              managerName: staticMatch.managerName,
-              status: staticMatch.status,
-              startDate: staticMatch.startDate,
-            })
-            .onConflictDoNothing();
-        }
+        if (existingProject.length === 0) throw AppError.notFound("Obra não encontrada. Cadastre a obra antes de registrar o RDO.");
 
         // Insert main RDO
         const [newRdo] = await tx
@@ -437,6 +417,7 @@ export class DrizzleRdoRepository implements RdoRepository {
         return newRdo;
       });
     } catch (e) {
+      if (e instanceof AppError) throw e; // e.g. the project does not exist: not a database failure
       if (!localFallbackAllowed()) throw writeFailed(SAVE_FAILED, e);
       markRdoDbDown();
       console.warn("DrizzleRdoRepository.create: Database unavailable, persisting RDO in local fallback store.", e);
