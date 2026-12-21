@@ -1,8 +1,8 @@
 # Modelagem do banco de dados
 
-FVelloso SMS (Sistema Centralizado). Retrato do código em 07/12/2026.
+FVelloso SMS (Sistema Centralizado). Retrato do banco real e do código em 21/12/2026 (contagem feita só por leitura).
 
-Banco **PostgreSQL** (Supabase), descrito em `src/db/schema.ts` com Drizzle ORM: **40 tabelas**, 371 colunas e 35 chaves estrangeiras. Mudanças entram por migrações versionadas em `drizzle/migrations/`.
+Banco **PostgreSQL** (Supabase), descrito em `src/db/schema.ts` (e no schema `portal_docs`) com Drizzle ORM: **52 tabelas** (41 no schema público e 11 do Portal de Documentos), 448 colunas e 53 chaves estrangeiras. Mudanças entram por migrações versionadas em `drizzle/migrations/`.
 
 ## Visão geral
 
@@ -86,6 +86,7 @@ Nos diagramas: linha cheia é chave estrangeira no banco; linha tracejada é lig
 | Tabela | O que guarda |
 |---|---|
 | `workspace_activities` | Visitas, atividades manuais e eventos do ESO. |
+| `workspace_activity_collaborators` | Colaboradores extras de cada visita (o primeiro fica em `workspace_activities`). Uma visita pode ter até 15 colaboradores. |
 | `workspace_visit_photos` | Fotos das visitas. |
 | `workspace_tasks` | Tarefas do quadro. |
 | `workspace_reminders` | Lembretes pessoais. |
@@ -98,6 +99,26 @@ Nos diagramas: linha cheia é chave estrangeira no banco; linha tracejada é lig
 |---|---|
 | `comentarios` | Comentários em tarefas e OMs. |
 | `notificacoes` | Avisos do sino. |
+
+## 8. Portal de Documentos
+
+Schema próprio `portal_docs`, separado das demais tabelas e fora da API de dados do Supabase. Ligado ao sistema por obras (`projects`) e usuários (`user_profiles`).
+
+![Diagrama: Portal de Documentos](diagramas/bd-8.png)
+
+| Tabela | O que guarda |
+|---|---|
+| `portal_docs.membros` | Perfil de cada usuário no portal (administrador, usuário ou visualizador). Sem registro, não há acesso. |
+| `portal_docs.categorias` | Categorias do acervo. Nome único, sem diferenciar acentos. |
+| `portal_docs.subcategorias` | Subcategorias de cada categoria. |
+| `portal_docs.documentos` | Documentos do acervo, por obra. Exclusão é lógica (guarda quem excluiu e o motivo). |
+| `portal_docs.revisoes` | Cada versão do arquivo, com metadados e referência ao OneDrive. Não é alterada depois de gravada. |
+| `portal_docs.documentos_esperados` | Lista de documentos previstos por obra (a meta). Liga-se ao documento cadastrado. |
+| `portal_docs.uploads` | Envios em andamento. Apagados se o envio for abandonado. |
+| `portal_docs.acoes` | Histórico de ações do portal. Só aceita inclusão: o banco recusa alterações e exclusões. |
+| `portal_docs.configuracoes` | Configuração geral do portal (módulo ligado, tamanho máximo, tipos de arquivo). |
+| `portal_docs.configuracoes_empreendimento` | Prazo de alerta de vencimento por obra. |
+| `portal_docs.integracao_microsoft` | Conta do OneDrive conectada. O token fica cifrado. |
 
 ## Regras de integridade
 

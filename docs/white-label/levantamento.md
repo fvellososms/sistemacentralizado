@@ -21,7 +21,7 @@ Esforço: **P** = horas, **M** = alguns dias, **G** = uma ou duas semanas.
 
 - **25 arquivos** citam "FVelloso" (logo, telas de login e de troca de senha, menu, cabeçalho, PDFs, e-mails, mensagens de acesso novo).
 - **3 imagens** de logo: `logofvelloso.png`, `logofvelloso-documento.png` e `public/checklist/fvelloso_logo.jpg`, mais `public/logos-clientes/petmax.svg`.
-- O título e a descrição do site ("RDO — Registro Diário de Obra") e o `sw.js` ficam em `layout.tsx` e em `public`.
+- O título e a descrição do site ("Sistema de Gestão Centralizada") e o `sw.js` ficam em `layout.tsx` e em `public`.
 - Os PDFs têm uma constante `COMPANY` (nome, slogan, "Saúde, Meio Ambiente e Segurança") e rodapés próprios.
 - Os e-mails assinam "FVelloso SMS" e "Setor de Qualidade e SST".
 - Nomes internos como `fvelloso-rdos-fallback` e as chaves de cache não aparecem para o usuário e podem ficar.

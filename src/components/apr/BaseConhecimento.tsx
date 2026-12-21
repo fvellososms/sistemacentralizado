@@ -1,5 +1,6 @@
 "use client";
 
+import { campoClasse, campoRotulo } from "@/shared/forms/campo";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, Badge, Button, EmptyState, Input, Select, Textarea, useToast } from "@/components/ui";
@@ -78,7 +79,7 @@ export function BaseConhecimento({ dados }: { dados: BaseDados }) {
         </div>
         {aba !== "buscas" && (
           <div className="flex gap-2">
-            <input aria-label="Filtrar" placeholder="Filtrar…" value={filtro} onChange={(e) => setFiltro(e.target.value)} className="border border-slate-300 rounded p-2 w-full focus:ring-2 focus:ring-slate-900 focus:outline-none text-[13px] sm:w-56" />
+            <input aria-label="Filtrar" placeholder="Filtrar…" value={filtro} onChange={(e) => setFiltro(e.target.value)} className={`${campoClasse()} sm:w-56`} />
             <Button variant="primary" onClick={novo}>
               + Novo
             </Button>
@@ -234,9 +235,9 @@ function FormAtividade({ inicial, riscos, salvando, onCancelar, onSalvar }: { in
       <div className="mt-5">
         <div className="mb-2 flex items-center justify-between gap-3">
           <p className="block text-sm font-medium mb-1 text-slate-700 mb-0">Riscos associados ({Object.keys(sel).length})</p>
-          <input aria-label="Filtrar riscos" placeholder="Filtrar riscos…" value={filtroR} onChange={(e) => setFiltroR(e.target.value)} className="border border-slate-300 rounded p-2 w-full focus:ring-2 focus:ring-slate-900 focus:outline-none text-[13px] max-w-xs" />
+          <input aria-label="Filtrar riscos" placeholder="Filtrar riscos…" value={filtroR} onChange={(e) => setFiltroR(e.target.value)} className={`${campoClasse()} max-w-xs`} />
         </div>
-        <ul className="max-h-80 divide-y divide-border-slate-200 overflow-y-auto rounded-lg border border-border-slate-200">
+        <ul className="max-h-80 divide-y divide-border-slate-200 overflow-y-auto rounded-lg border border-slate-200">
           {riscos.filter((r) => r.ativo && (!filtroR || r.nome.toLowerCase().includes(filtroR.toLowerCase()))).map((r) => {
             const on = Boolean(sel[r.id]);
             return (
@@ -247,10 +248,10 @@ function FormAtividade({ inicial, riscos, salvando, onCancelar, onSalvar }: { in
                 </label>
                 {on && (
                   <div className="flex gap-2 pl-7 sm:pl-0">
-                    <select aria-label="Probabilidade" className="border border-slate-300 rounded p-2 w-full focus:ring-2 focus:ring-slate-900 focus:outline-none text-[13px] min-h-9 py-1 text-xs" value={sel[r.id].probabilidade} onChange={(e) => setSel((s) => ({ ...s, [r.id]: { ...s[r.id], probabilidade: e.target.value } }))}>
+                    <select aria-label="Probabilidade" className={campoClasse({ compacto: true })} value={sel[r.id].probabilidade} onChange={(e) => setSel((s) => ({ ...s, [r.id]: { ...s[r.id], probabilidade: e.target.value } }))}>
                       {(Object.keys(PROBABILIDADE_LABEL) as Probabilidade[]).map((p) => <option key={p} value={p}>P: {PROBABILIDADE_LABEL[p]}</option>)}
                     </select>
-                    <select aria-label="Severidade" className="border border-slate-300 rounded p-2 w-full focus:ring-2 focus:ring-slate-900 focus:outline-none text-[13px] min-h-9 py-1 text-xs" value={sel[r.id].severidade} onChange={(e) => setSel((s) => ({ ...s, [r.id]: { ...s[r.id], severidade: e.target.value } }))}>
+                    <select aria-label="Severidade" className={campoClasse({ compacto: true })} value={sel[r.id].severidade} onChange={(e) => setSel((s) => ({ ...s, [r.id]: { ...s[r.id], severidade: e.target.value } }))}>
                       {(Object.keys(SEVERIDADE_LABEL) as Severidade[]).map((p) => <option key={p} value={p}>S: {SEVERIDADE_LABEL[p]}</option>)}
                     </select>
                   </div>
@@ -297,7 +298,7 @@ function FormRisco({ inicial, nrs, controles, salvando, onCancelar, onSalvar }: 
           {nrs.map((n) => {
             const on = nrIds.includes(n.id);
             return (
-              <label key={n.id} className={`flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm ${on ? "border-border-slate-400 ring-slate-400 bg-border-slate-400 ring-slate-400-soft text-border-slate-400 ring-slate-400" : "border-border-slate-200 text-slate-800-secondary"}`} title={n.descricao}>
+              <label key={n.id} className={`flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm ${on ? "border-slate-400 ring-slate-400 bg-border-slate-400 ring-slate-400-soft text-border-slate-400 ring-slate-400" : "border-slate-200 text-slate-800-secondary"}`} title={n.descricao}>
                 <input type="checkbox" className="sr-only" checked={on} onChange={(e) => setNrIds((s) => (e.target.checked ? [...s, n.id] : s.filter((x) => x !== n.id)))} />
                 {n.codigo}
               </label>
@@ -308,9 +309,9 @@ function FormRisco({ inicial, nrs, controles, salvando, onCancelar, onSalvar }: 
       <div className="mt-5">
         <div className="mb-2 flex items-center justify-between gap-3">
           <p className="block text-sm font-medium mb-1 text-slate-700 mb-0">Medidas de controle ({Object.keys(sel).length})</p>
-          <input aria-label="Filtrar medidas" placeholder="Filtrar medidas…" value={filtroC} onChange={(e) => setFiltroC(e.target.value)} className="border border-slate-300 rounded p-2 w-full focus:ring-2 focus:ring-slate-900 focus:outline-none text-[13px] max-w-xs" />
+          <input aria-label="Filtrar medidas" placeholder="Filtrar medidas…" value={filtroC} onChange={(e) => setFiltroC(e.target.value)} className={`${campoClasse()} max-w-xs`} />
         </div>
-        <ul className="max-h-80 divide-y divide-border-slate-200 overflow-y-auto rounded-lg border border-border-slate-200">
+        <ul className="max-h-80 divide-y divide-border-slate-200 overflow-y-auto rounded-lg border border-slate-200">
           {TIPO_CONTROLE_ORDEM.flatMap((tipo) =>
             controles.filter((c) => c.ativo && c.tipoControle === tipo && (!filtroC || c.nome.toLowerCase().includes(filtroC.toLowerCase()))).map((c) => {
               const on = c.id in sel;

@@ -1,5 +1,6 @@
 "use client";
 
+import { brDate } from "@/shared/dates/iso-date";
 import React, { useCallback, useState } from "react";
 import Link from "next/link";
 import { ClipboardCheck, ListChecks } from "lucide-react";
@@ -29,7 +30,6 @@ const RECENCY: Record<InspectionRecency, { label: string; className: string }> =
   sem_inspecao: { label: "Sem inspeção", className: "bg-slate-100 text-slate-600 border-slate-200" },
 };
 
-const brDate = (iso: string) => iso.split("-").reverse().join("/");
 const pct = (value: number | null) => (value === null ? "—" : `${value}%`);
 const selectClass = "px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-[12.5px] font-medium text-slate-700";
 

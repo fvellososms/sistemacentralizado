@@ -1,5 +1,6 @@
 "use client";
 
+import { todayInSaoPaulo as hojeIso } from "@/shared/dates/sao-paulo";
 import React, { memo, useCallback, useEffect, useState } from "react";
 import { Camera, CheckCircle2, History, Pencil, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui";
@@ -58,7 +59,6 @@ interface Rascunho {
   respostas: Record<string, RespostaItem>;
 }
 
-const hojeIso = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 const agoraBr = () => new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
 
 function lerRascunho(): Rascunho | null {

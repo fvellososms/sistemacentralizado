@@ -3,6 +3,7 @@
  * A mention is stored inside the text as @[Name](u:ID): the id is what counts, the name is only shown.
  */
 
+import { escapeHtml } from "../../../shared/text/html.ts";
 import { brand } from "../../../config/installation.ts";
 import type { EmailMessage } from "../../quality/domain/nc-notification.ts";
 import type { NoticeDraft } from "../../notifications/domain/notifications.ts";
@@ -140,9 +141,6 @@ export function buildCommentNotices(
     })),
   ];
 }
-
-const escapeHtml = (v: string) =>
-  v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
 /** E-mail to a mentioned person (sent only when the e-mail service is configured). */
 export function buildMentionEmail(to: string, recipientName: string, authorName: string, target: CommentTarget, text: string): EmailMessage {

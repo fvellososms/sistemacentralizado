@@ -4,6 +4,7 @@
  * original ones in centimeters. The logo in the header is the one of the project's client company.
  */
 
+import { brDate as dataBr } from "@/shared/dates/iso-date";
 import { brand, companyLine } from "@/config/installation";
 import React from "react";
 import { Document, Image, Page, StyleSheet, Text, View, pdf } from "@react-pdf/renderer";
@@ -97,7 +98,6 @@ export interface ChecklistPdfImages {
   icones: Record<string, string>;
 }
 
-const dataBr = (iso: string) => iso.split("-").reverse().join("/");
 
 function Campo({ rotulo, valor, largura, ultimo }: { rotulo: string; valor: string; largura?: number; ultimo?: boolean }) {
   return (

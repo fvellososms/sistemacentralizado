@@ -10,7 +10,7 @@ interface Status {
   sender: string | null;
   siteConfigured: boolean;
   lastSent: { friday: string; at: string } | null;
-  lastFailed: { friday: string; at: string; reason: string } | null;
+  lastAttempt: { at: string; manual: boolean; ok: boolean; detail: string } | null;
 }
 
 const fetchStatus = async (): Promise<Status | null> => {
@@ -64,12 +64,14 @@ export function WeeklyReportPanel() {
             <dd className="font-medium">{data.sender ?? <span className="text-amber-700">e-mail não configurado (SMTP_*)</span>}</dd>
             <dt className="text-slate-500">Endereço do site</dt>
             <dd className="font-medium">{data.siteConfigured ? "configurado" : <span className="text-amber-700">não configurado (SITE_URL)</span>}</dd>
-            <dt className="text-slate-500">Último envio</dt>
+            <dt className="text-slate-500">Último envio com sucesso</dt>
             <dd className="font-medium">{data.lastSent ? `relatório de ${day(data.lastSent.friday)}, em ${formatDateTime(data.lastSent.at)}` : "nenhum ainda"}</dd>
-            {data.lastFailed && (!data.lastSent || data.lastFailed.at > data.lastSent.at) && (
+            {data.lastAttempt && (
               <>
-                <dt className="text-red-700">Última falha</dt>
-                <dd className="text-red-700">relatório de {day(data.lastFailed.friday)}, em {formatDateTime(data.lastFailed.at)}: {data.lastFailed.reason}</dd>
+                <dt className={data.lastAttempt.ok ? "text-slate-500" : "text-red-700"}>Última tentativa</dt>
+                <dd className={data.lastAttempt.ok ? "font-medium" : "text-red-700"}>
+                  {formatDateTime(data.lastAttempt.at)} ({data.lastAttempt.manual ? "manual" : "automática"}): {data.lastAttempt.detail}
+                </dd>
               </>
             )}
           </dl>

@@ -15,6 +15,7 @@ import {
   Camera,
   Sparkles,
   Plus,
+  MapPin,
 } from "lucide-react";
 import { PhotoCard } from "@/components/PhotoCard";
 import { PdfDownloadButton } from "@/components/documents/PdfDownloadButton";
@@ -242,7 +243,7 @@ export default function RsoPage() {
                         <div className="text-[13px] font-medium text-slate-900">
                           {act.description}
                         </div>
-                        <div className="text-[11.5px] text-slate-500">📍 {act.location}</div>
+                        <div className="inline-flex items-center gap-1 text-[11.5px] text-slate-500"><MapPin className="w-3 h-3 shrink-0" aria-hidden />{act.location}</div>
                       </div>
                       <span
                         className={`text-[10.5px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${

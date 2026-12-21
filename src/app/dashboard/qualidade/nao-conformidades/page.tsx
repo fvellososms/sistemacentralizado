@@ -1,5 +1,6 @@
 "use client";
 
+import { todayInSaoPaulo as hojeIso } from "@/shared/dates/sao-paulo";
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -36,8 +37,6 @@ interface NaoConformidade extends NaoConformidadeInput {
   temFoto: boolean; // the list does not carry the photo itself (see abrirFoto)
 }
 
-const hojeIso = () =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
 const FILTROS: { id: "todas" | NcSituacaoFluxo; label: string }[] = [
   { id: "todas", label: "Todas" },

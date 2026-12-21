@@ -1,5 +1,6 @@
 /** The Friday e-mail to the manager (pure): how many deliveries are late, who is late and with what. */
 
+import { escapeHtml } from "../../../shared/text/html.ts";
 import type { EmailMessage } from "@/modules/quality/domain/nc-notification";
 import { brand, installation } from "../../../config/installation.ts";
 import { brtDate, type LateItem, type PersonRow, type WeeklyReport } from "./report.ts";
@@ -11,7 +12,6 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 const verb = (n: number, one: string, many: string) => (n === 1 ? one : many);
 const dm = (iso: string) => iso.split("-").reverse().slice(0, 2).join("/");
 const dmy = (iso: string) => iso.split("-").reverse().join("/");
-const escapeHtml = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
 const tasksText = (n: number) => plural(n, "tarefa do quadro", "tarefas do quadro");
 const omsText = (n: number) => plural(n, "OM", "OMs");

@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { smtpFailureReason } from "./smtp-reason.ts";
 import type { EmailMessage } from "@/modules/quality/domain/nc-notification";
 
 export type SendResult = { sent: true } | { sent: false; reason: string };
@@ -42,7 +43,7 @@ export class SmtpMailer implements Mailer {
       return { sent: true };
     } catch (error) {
       console.error("Falha ao enviar e-mail:", error);
-      return { sent: false, reason: "Falha no servidor de e-mail." };
+      return { sent: false, reason: `Não foi possível enviar o e-mail: ${smtpFailureReason(error)}` };
     }
   }
 }

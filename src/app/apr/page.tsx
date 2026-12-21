@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { campoClasse, campoRotulo } from "@/shared/forms/campo";
 import { AppLayout } from "@/components/AppLayout";
 import { AprStatusBadge } from "@/components/apr/shared";
 import { type AprDraft, type AprStatus, STATUS_LABEL, formatarData } from "@/modules/apr";
@@ -87,11 +88,11 @@ export default async function AprListaPage({
       <form method="get" className="bg-white rounded-2xl border border-slate-200/80 hover:border-slate-300 hover:shadow-sm transition-all overflow-hidden mb-5 grid grid-cols-1 gap-3 p-4 md:grid-cols-6">
         <div className="md:col-span-3">
           <label htmlFor="q" className="block text-sm font-medium mb-1 text-slate-700">Buscar</label>
-          <input id="q" name="q" defaultValue={get("q") ?? ""} placeholder="Código, local ou descrição" className="border border-slate-300 rounded p-2 w-full focus:ring-2 focus:ring-slate-900 focus:outline-none text-[13px]" />
+          <input id="q" name="q" defaultValue={get("q") ?? ""} placeholder="Código, local ou descrição" className={campoClasse()} />
         </div>
         <div>
           <label htmlFor="status" className="block text-sm font-medium mb-1 text-slate-700">Situação</label>
-          <select id="status" name="status" defaultValue={status ?? ""} className="border border-slate-300 rounded p-2 w-full focus:ring-2 focus:ring-slate-900 focus:outline-none text-[13px]">
+          <select id="status" name="status" defaultValue={status ?? ""} className={campoClasse()}>
             <option value="">Todas</option>
             {STATUS.map((s) => (
               <option key={s} value={s}>{STATUS_LABEL[s]}</option>
@@ -100,16 +101,16 @@ export default async function AprListaPage({
         </div>
         <div>
           <label htmlFor="atividade" className="block text-sm font-medium mb-1 text-slate-700">Atividade</label>
-          <input id="atividade" name="atividade" defaultValue={get("atividade") ?? ""} placeholder="Ex.: andaime" className="border border-slate-300 rounded p-2 w-full focus:ring-2 focus:ring-slate-900 focus:outline-none text-[13px]" />
+          <input id="atividade" name="atividade" defaultValue={get("atividade") ?? ""} placeholder="Ex.: andaime" className={campoClasse()} />
         </div>
         <div className="grid grid-cols-2 gap-2">
           <div>
             <label htmlFor="de" className="block text-sm font-medium mb-1 text-slate-700">De</label>
-            <input id="de" name="de" type="date" defaultValue={get("de") ?? ""} className="border border-slate-300 rounded p-2 w-full focus:ring-2 focus:ring-slate-900 focus:outline-none text-[13px]" />
+            <input id="de" name="de" type="date" defaultValue={get("de") ?? ""} className={campoClasse()} />
           </div>
           <div>
             <label htmlFor="ate" className="block text-sm font-medium mb-1 text-slate-700">Até</label>
-            <input id="ate" name="ate" type="date" defaultValue={get("ate") ?? ""} className="border border-slate-300 rounded p-2 w-full focus:ring-2 focus:ring-slate-900 focus:outline-none text-[13px]" />
+            <input id="ate" name="ate" type="date" defaultValue={get("ate") ?? ""} className={campoClasse()} />
           </div>
         </div>
         <div className="flex gap-2 md:col-span-6 md:justify-end">

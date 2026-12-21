@@ -6,3 +6,11 @@ export function isIsoDate(value: unknown): value is string {
   const d = new Date(`${value}T12:00:00Z`);
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
 }
+
+/** "2026-10-20" → "20/10/2026". Pure string work, no timezone. */
+export const brDate = (iso: string): string => iso.split("-").reverse().join("/");
+
+/** Adds whole days to a YYYY-MM-DD date. Works at noon UTC, so no daylight-saving or timezone shift can move the day. */
+export function addDaysIso(iso: string, days: number): string {
+  return new Date(Date.parse(`${iso}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}

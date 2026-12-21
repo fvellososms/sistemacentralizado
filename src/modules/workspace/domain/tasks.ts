@@ -2,6 +2,7 @@
  * Pure rules for the Workspace task board (kanban per collaborator).
  */
 
+import { addDaysIso as addDays } from "../../../shared/dates/iso-date.ts";
 import { ACTIVITY_CATEGORIES, type Activity, NOTES_MAX_LENGTH, TEXT_MAX_LENGTH, isIsoDate, todayInSaoPaulo } from "./activities.ts";
 
 export const TASK_STAGES = {
@@ -367,9 +368,6 @@ export interface StatsPeriod {
   start: string; // YYYY-MM-DD, inclusive
   end: string; // YYYY-MM-DD, inclusive
 }
-
-const addDays = (date: string, days: number) =>
-  new Date(Date.parse(`${date}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
 /** Window that contains `date`; dates before the anchor fall in the windows counted backwards. */
 export function statsPeriodOf(date: string): StatsPeriod {

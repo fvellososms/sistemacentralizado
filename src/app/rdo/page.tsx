@@ -20,6 +20,7 @@ import {
   AlertCircle,
   Search,
   HardHat,
+  Camera,
 } from "lucide-react";
 import { RdoDetailModal } from "@/components/RdoDetailModal";
 import { PdfDownloadButton } from "@/components/documents/PdfDownloadButton";
@@ -385,7 +386,7 @@ function RdoContent() {
                           </div>
                           {rdo.photosCount > 0 && (
                             <span className="text-slate-500 text-[11.5px]">
-                              📷 {rdo.photosCount}
+                              <Camera className="w-3 h-3 shrink-0" aria-hidden />{rdo.photosCount}
                             </span>
                           )}
                         </div>

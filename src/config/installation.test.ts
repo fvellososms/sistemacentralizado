@@ -10,7 +10,7 @@ describe("Installation: FVelloso (default)", () => {
     assert.equal(brandLine(fv.brand), "FVelloso SMS · Consultoria em SMS");
     assert.equal(companyLine(fv.brand), "FVelloso Consultoria em SMS");
     assert.equal(fv.brand.credit, "Desenvolvido por FVelloso Consultoria em SMS");
-    assert.equal(fv.brand.pageTitle, "RDO — Registro Diário de Obra");
+    assert.equal(fv.brand.pageTitle, "Sistema de Gestão Centralizada");
     assert.equal(fv.colors.accent, "#1372B9");
     assert.equal(fv.colors.pdfBrand, "#1471B8");
     assert.deepEqual(fv.modules, { "plano-acao": true, novidades: true, eso: true });

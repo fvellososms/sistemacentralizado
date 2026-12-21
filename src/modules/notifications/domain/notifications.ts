@@ -111,7 +111,7 @@ export interface BoardTask {
 const TASK_LINK = "/espaco-trabalho";
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-export const brDate = (iso: string) => iso.split("-").reverse().join("/");
+export { brDate } from "../../../shared/dates/iso-date.ts";
 
 export const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);

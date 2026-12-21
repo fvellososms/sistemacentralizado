@@ -1,5 +1,7 @@
 "use client";
 
+import { brDate as dataBr } from "@/shared/dates/iso-date";
+import { todayInSaoPaulo as hojeIso } from "@/shared/dates/sao-paulo";
 import React, { useCallback, useMemo } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ClipboardCheck, FileWarning, ShieldCheck } from "lucide-react";
@@ -41,8 +43,6 @@ interface Dados {
 
 const SEM_DADOS: Dados = { oportunidades: [], inspecoes: [] };
 const LIMITE_LISTA = 5;
-const hojeIso = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
-const dataBr = (iso: string) => iso.split("-").reverse().join("/");
 
 function Indicador({ titulo, valor, detalhe, destaque }: { titulo: string; valor: string; detalhe: string; destaque?: "verde" | "vermelho" }) {
   const cor = destaque === "verde" ? "text-emerald-600" : destaque === "vermelho" ? "text-red-600" : "text-slate-900";

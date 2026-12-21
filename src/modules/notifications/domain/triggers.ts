@@ -3,6 +3,7 @@
  * the weekly summary. Every function says who receives the notice; the managers are all active administrators.
  */
 
+import { addDaysIso as addDays } from "../../../shared/dates/iso-date.ts";
 import { brDate, daysBetween, names, plural, type BoardTask, type NoticeDraft } from "./notifications.ts";
 
 const TASK_LINK = "/espaco-trabalho";
@@ -292,7 +293,6 @@ export function buildReminderNotice(userId: number, reminder: Pick<DueReminder, 
 
 // --- weekly summary ------------------------------------------------------------------------------------
 
-const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
 /** Monday of the week that contains `date`. */
 export function weekStart(date: string): string {

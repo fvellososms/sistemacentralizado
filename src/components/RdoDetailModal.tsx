@@ -11,6 +11,7 @@ import {
   Building,
   ShieldAlert,
   Camera,
+  MapPin,
 } from "lucide-react";
 import { PhotoCard, PhotoData } from "./PhotoCard";
 import { ConfirmModal } from "./ConfirmModal";
@@ -200,7 +201,7 @@ export function RdoDetailModal({
           <div className="flex-1 overflow-y-auto p-5 md:p-7 space-y-5">
             {/* Quick Summary */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+              <div className="p-3.5 rounded-xl bg-slate-50">
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                   Condições
                 </span>
@@ -208,7 +209,7 @@ export function RdoDetailModal({
                   {data.workCondition === "praticavel" ? "Praticável" : "Impraticável"}
                 </div>
               </div>
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+              <div className="p-3.5 rounded-xl bg-slate-50">
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                   Manhã
                 </span>
@@ -221,7 +222,7 @@ export function RdoDetailModal({
                   </div>
                 )}
               </div>
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+              <div className="p-3.5 rounded-xl bg-slate-50">
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                   Tarde
                 </span>
@@ -234,7 +235,7 @@ export function RdoDetailModal({
                   </div>
                 )}
               </div>
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+              <div className="p-3.5 rounded-xl bg-slate-50">
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                   HH Total
                 </span>
@@ -256,7 +257,7 @@ export function RdoDetailModal({
                 </span>
               </div>
               <div className="p-4 space-y-2">
-                <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
+                <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50">
                   <div>
                     <div className="text-[12.5px] font-semibold text-slate-900">
                       {data?.project?.companyName || "Construtora Aliança S/A"} — Equipe Própria
@@ -273,7 +274,7 @@ export function RdoDetailModal({
                 {data.contractors?.map((c: any) => (
                   <div
                     key={c.id}
-                    className="flex items-center justify-between p-3 rounded-xl bg-slate-50/70 border border-slate-100"
+                    className="flex items-center justify-between p-3 rounded-xl bg-slate-50/70"
                   >
                     <div>
                       <div className="text-[12.5px] font-semibold text-slate-900">
@@ -311,7 +312,7 @@ export function RdoDetailModal({
                         <span>{act.description}</span>
                       </div>
                       <div className="text-[11px] text-slate-500 mt-1 ml-6">
-                        📍 {act.location}
+                        <MapPin className="w-3 h-3 shrink-0" aria-hidden />{act.location}
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 ml-6 sm:ml-0">
@@ -398,7 +399,7 @@ export function RdoDetailModal({
 
             {/* Observações */}
             {data.observations && (
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-100">
+              <div className="p-4 rounded-xl bg-slate-50">
                 <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
                   Observações
                 </span>

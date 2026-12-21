@@ -1,5 +1,6 @@
 "use client";
 
+import { todayInSaoPaulo as hojeIso } from "@/shared/dates/sao-paulo";
 import React, { useCallback, useEffect, useState } from "react";
 import { Camera, CheckCircle2, ChevronDown, Clock3, Pencil, Plus, Send, Trash2, X } from "lucide-react";
 import { PhotoAnnotator } from "@/components/PhotoAnnotator";
@@ -90,8 +91,6 @@ const formatarData = (iso: string | null | undefined) => {
 const formatarDataHora = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—";
 
-const hojeIso = () =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
 const acaoVazia = (): NcAcaoInput => ({ oQue: "", porQue: "", onde: "", quem: "", quando: "", como: "", quanto: "" });
 

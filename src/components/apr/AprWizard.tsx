@@ -596,7 +596,7 @@ function AssistentePanel({
 
   return (
     <section className="bg-white rounded-2xl border border-slate-200/80 hover:border-slate-300 hover:shadow-sm transition-all overflow-hidden flex flex-col" aria-label="Assistente de APR" aria-live="polite">
-      <div className="flex items-center justify-between gap-2 border-b border-border-slate-200 px-4 py-3">
+      <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
         <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
           <IconeAssistente />
           Assistente de APR
@@ -610,7 +610,7 @@ function AssistentePanel({
         </p>
 
         {estado === "aguardando" && (
-          <div className="rounded-lg border border-dashed border-border-slate-200 p-4 text-center">
+          <div className="rounded-lg border border-dashed border-slate-200 p-4 text-center">
             <p className="text-sm text-slate-800">Descreva a atividade na etapa 1 para receber sugestões.</p>
             <p className="mt-1 text-xs text-slate-500">Quanto mais detalhes (equipamentos, altura, local), melhores as sugestões.</p>
             <Button className="mt-3" size="sm" variant="primary" onClick={onBuscar} disabled={!podeBuscar}>
@@ -662,7 +662,7 @@ function AssistentePanel({
               </div>
             )}
             {!busca.satisfatoria && (
-              <p className="rounded-md bg-bg-amber-50 text-amber-700 px-3 py-2 text-xs text-amber-900">
+              <p className="rounded-md bg-amber-50 text-amber-700 px-3 py-2 text-xs text-amber-900">
                 As correspondências têm baixa confiança. Confira com atenção ou adicione a atividade manualmente. A busca foi registrada para revisão da SST.
               </p>
             )}
@@ -755,7 +755,7 @@ function AssistentePanel({
 
         {/* Pendências de validação */}
         {draft.atividades.length > 0 && (
-          <div className="border-t border-border-slate-200 pt-3">
+          <div className="border-t border-slate-200 pt-3">
             <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Situação da análise</p>
             <ul className="flex flex-col gap-1.5 text-sm">
               <li className="flex items-center justify-between">
