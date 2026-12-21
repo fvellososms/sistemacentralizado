@@ -1,5 +1,6 @@
 "use client";
 
+import { brDate as dataBr } from "@/shared/dates/iso-date";
 import React, { Suspense, useCallback, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -24,7 +25,6 @@ interface InspecaoResumo {
 }
 
 const SEM_INSPECOES: InspecaoResumo[] = [];
-const dataBr = (iso: string) => iso.split("-").reverse().join("/");
 
 export default function ChecklistEquipamentosPage() {
   return (

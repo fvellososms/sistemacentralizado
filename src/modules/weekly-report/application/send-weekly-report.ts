@@ -8,6 +8,7 @@ import { defaultMailer, type Mailer } from "@/shared/email/mailer";
 import { withDatabase } from "@/shared/errors/with-database";
 import { reportRecipientName } from "@/config/installation";
 import { buildWeeklyReportEmail, buildWeeklyReportFailureEmail, countLate, reportFileName } from "../domain/email";
+import { lastAttempt, type Attempt } from "../domain/attempts";
 import { brtDate, brtMoment, buildWeeklyReport, type ReportData } from "../domain/report";
 import { decideDispatch } from "../domain/schedule";
 import { renderWeeklyReportPdf } from "../infrastructure/render-pdf";
@@ -134,21 +135,19 @@ export interface WeeklyReportStatus {
   sender: string | null;
   siteConfigured: boolean;
   lastSent: { friday: string; at: string } | null;
-  lastFailed: { friday: string; at: string; reason: string } | null;
+  lastAttempt: Attempt | null;
 }
 
-/** What the administrator needs to check the weekly report: where it goes and how the last attempts ended. */
+/** What the administrator needs to check the weekly report: where it goes and how the last attempt ended. */
 export async function weeklyReportStatus(): Promise<WeeklyReportStatus> {
-  const entries = await listAuditLogs(500, ["weekly_report_sent", "weekly_report_failed"]);
-  const latest = (action: string) => entries.find((e) => e.action === action && e.entityId) ?? null;
-  const sent = latest("weekly_report_sent");
-  const failed = latest("weekly_report_failed");
+  const entries = await listAuditLogs(500, ["weekly_report_sent", "weekly_report_failed", "weekly_report_manual"]);
+  const sent = entries.filter((e) => e.action === "weekly_report_sent" && e.entityId).sort((x, y) => +y.createdAt - +x.createdAt)[0];
   return {
     recipient: process.env.RELATORIO_SEMANAL_EMAIL?.trim() || null,
     sender: process.env.SMTP_HOST && process.env.SMTP_FROM ? process.env.SMTP_FROM : null,
     siteConfigured: Boolean(process.env.SITE_URL?.trim()),
     lastSent: sent ? { friday: sent.entityId!, at: sent.createdAt.toISOString() } : null,
-    lastFailed: failed ? { friday: failed.entityId!, at: failed.createdAt.toISOString(), reason: failed.details ?? "" } : null,
+    lastAttempt: lastAttempt(entries.map((e) => ({ action: e.action, createdAt: e.createdAt.toISOString(), details: e.details }))),
   };
 }
 

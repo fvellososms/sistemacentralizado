@@ -69,7 +69,7 @@ const FVELLOSO_PRESET: Installation = {
     tagline: "Consultoria em SMS",
     subtitle: "Gestão Tecnológica de Obras",
     loginSlogan: "Gestão de SMS e registro diário de obra.",
-    pageTitle: "RDO — Registro Diário de Obra",
+    pageTitle: "Sistema de Gestão Centralizada",
     pageDescription:
       "Sistema moderno e responsivo para gestão de registro diário de obra (RDO) e relatórios semanais (RSO) em canteiros de construção.",
     logo: null,

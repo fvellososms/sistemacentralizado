@@ -1,5 +1,6 @@
 "use client";
 
+import { campoClasse, campoRotulo } from "@/shared/forms/campo";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Badge, Spinner, type Tone } from "@/components/ui";
 import { type AprStatus, NIVEL_LABEL, NIVEL_SIMBOLO, STATUS_LABEL, calcularNivel } from "@/modules/apr";
@@ -114,7 +115,7 @@ export function StepIndicator({
                     ? "bg-text-emerald-600 text-white"
                     : ativo
                       ? "bg-border-slate-400 ring-slate-400 text-white"
-                      : "border border-border-slate-200 bg-bg-white rounded-2xl border border-slate-200/80 hover:border-slate-300 hover:shadow-sm transition-all overflow-hidden text-slate-800-secondary"
+                      : "border border-slate-200 bg-white rounded-2xl border border-slate-200/80 hover:border-slate-300 hover:shadow-sm transition-all overflow-hidden text-slate-800-secondary"
                 }`}
                 aria-hidden
               >
@@ -224,7 +225,7 @@ export function Autocomplete({
       <label htmlFor={id} className="block text-sm font-medium mb-1 text-slate-700">
         {label}
         {required && (
-          <span className="ml-0.5 text-text-red-600" aria-hidden>
+          <span className="ml-0.5 text-red-600" aria-hidden>
             *
           </span>
         )}
@@ -232,7 +233,7 @@ export function Autocomplete({
       <div className="relative">
         <input
           id={id}
-          className="border border-slate-300 rounded p-2 w-full focus:ring-2 focus:ring-slate-900 focus:outline-none text-[13px] pr-10"
+          className={`${campoClasse()} pr-10`}
           role="combobox"
           aria-expanded={aberto}
           aria-controls={`${id}-lista`}
@@ -322,7 +323,7 @@ export function Autocomplete({
               onMouseEnter={() => setAtivo(opcoes.length)}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => escolher(opcoes.length)}
-              className={`mt-1 flex cursor-pointer items-center justify-between gap-3 rounded-md border-t border-border-slate-200 px-3 py-2 ${
+              className={`mt-1 flex cursor-pointer items-center justify-between gap-3 rounded-md border-t border-slate-200 px-3 py-2 ${
                 ativo === opcoes.length ? "bg-border-slate-400 ring-slate-400-soft" : ""
               }`}
             >

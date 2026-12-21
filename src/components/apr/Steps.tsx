@@ -58,7 +58,7 @@ export function StepIdentificacao({
         </div>
       </section>
 
-      <section className="bg-white rounded-2xl border border-slate-200/80 hover:border-slate-300 hover:shadow-sm transition-all overflow-hidden border-border-slate-400 ring-slate-400/40 p-4 ring-1 ring-slate-400/20 sm:p-6">
+      <section className="bg-white rounded-2xl border border-slate-200/80 hover:border-slate-300 hover:shadow-sm transition-all overflow-hidden border-slate-400 ring-slate-400/40 p-4 ring-1 ring-slate-400/20 sm:p-6">
         <div className="flex items-start gap-3">
           <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-border-slate-400 ring-slate-400-soft text-border-slate-400 ring-slate-400" aria-hidden>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
@@ -275,8 +275,8 @@ function AtividadeCard({
   }
 
   return (
-    <section className="bg-white rounded-2xl border border-slate-200/80 hover:border-slate-300 hover:shadow-sm transition-all overflow-hidden overflow-hidden" aria-labelledby={`atv-${a.key}`}>
-      <div className="flex flex-wrap items-center gap-2 border-b border-border-slate-200 bg-slate-50 px-4 py-3 sm:px-5">
+    <section className="bg-white rounded-2xl border border-slate-200/80 hover:border-slate-300 hover:shadow-sm transition-all overflow-hidden" aria-labelledby={`atv-${a.key}`}>
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3 sm:px-5">
         <span className="text-[11px] font-mono text-slate-400">{String(indice + 1).padStart(2, "0")}</span>
         <h3 id={`atv-${a.key}`} className="min-w-0 flex-1 text-sm font-semibold text-slate-900">
           {a.nome}
@@ -498,8 +498,8 @@ function ControlesDoRisco({
     (TIPO_CONTROLE_ORDEM.find((t) => TIPO_CONTROLE_LABEL[t] === s) ?? "administrativo") as TipoControle;
 
   return (
-    <section className="bg-white rounded-2xl border border-slate-200/80 hover:border-slate-300 hover:shadow-sm transition-all overflow-hidden overflow-hidden">
-      <div className="flex flex-wrap items-center gap-2 border-b border-border-slate-200 bg-slate-50 px-4 py-3 sm:px-5">
+    <section className="bg-white rounded-2xl border border-slate-200/80 hover:border-slate-300 hover:shadow-sm transition-all overflow-hidden">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3 sm:px-5">
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs text-slate-500">{atividade.nome}</p>
           <h3 className="text-sm font-semibold text-slate-900">{r.nome}</h3>
@@ -521,7 +521,7 @@ function ControlesDoRisco({
               .map((c) => {
                 const removidaObrig = c.obrigatorio && !c.selecionado;
                 return (
-                  <li key={c.key} className={`rounded-lg border p-3 ${removidaObrig ? "border-amber-200 bg-bg-amber-50 text-amber-700/50" : c.selecionado ? "border-emerald-200 bg-bg-emerald-50 text-emerald-700/40" : "border-border-slate-200"}`}>
+                  <li key={c.key} className={`rounded-lg border p-3 ${removidaObrig ? "border-amber-200 bg-amber-50 text-amber-700/50" : c.selecionado ? "border-emerald-200 bg-emerald-50 text-emerald-700/40" : "border-slate-200"}`}>
                     <label className="flex cursor-pointer items-start gap-3">
                       <input
                         type="checkbox"
@@ -535,13 +535,13 @@ function ControlesDoRisco({
                           <TipoControleBadge tipo={c.tipoControle} />
                           {c.obrigatorio && <Badge tone="info">Obrigatória</Badge>}
                           {c.origem === "manual" && <Badge tone="neutral">Manual</Badge>}
-                          {c.selecionado && !c.obrigatorio && <span className="text-xs text-text-emerald-600">confirmada</span>}
+                          {c.selecionado && !c.obrigatorio && <span className="text-xs text-emerald-600">confirmada</span>}
                         </span>
                       </span>
                       {c.origem === "manual" && (
                         <button
                           type="button"
-                          className="text-xs text-slate-500 hover:text-text-red-600"
+                          className="text-xs text-slate-500 hover:text-red-600"
                           onClick={() => onAtualizar((x) => ({ ...x, controles: x.controles.filter((k) => k.key !== c.key) }))}
                         >
                           Remover

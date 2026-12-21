@@ -88,7 +88,7 @@ export async function createNaoConformidade(
     prazo: naoConformidade.prazo,
   });
   const email = await mailer.send(
-    buildNcNotificationEmail({ ...(input as NaoConformidadeInput), id: naoConformidade.id }, process.env.SMTP_SENDER_NAME)
+    buildNcNotificationEmail({ ...(input as NaoConformidadeInput), id: naoConformidade.id, registradoPor: actor?.name ?? null }, process.env.SMTP_SENDER_NAME)
   );
   return { naoConformidade, email };
 }

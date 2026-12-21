@@ -1,10 +1,10 @@
+import { addDaysIso as addDays } from "../../../shared/dates/iso-date.ts";
 /**
  * When the weekly report is sent (pure). The job runs every day; this decides what it does.
  * The report belongs to a Friday. If that Friday's report was not sent, the job tries again each day until the
  * next Friday, when the new report takes over.
  */
 
-const addDays = (date: string, days: number) => new Date(Date.parse(`${date}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
 /** The most recent Friday up to `today` (today itself, when it is a Friday). */
 export function lastFriday(today: string): string {

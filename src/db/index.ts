@@ -8,18 +8,18 @@ if (!databaseUrl) {
 }
 
 const globalForDb = globalThis as typeof globalThis & {
-  __arenaNextJsPostgresqlPool?: Pool;
+  __fvellosoPool?: Pool;
 };
 
 export const pool =
-  globalForDb.__arenaNextJsPostgresqlPool ??
+  globalForDb.__fvellosoPool ??
   new Pool({
     connectionString: databaseUrl,
     connectionTimeoutMillis: 5000,
   });
 
 if (process.env.NODE_ENV !== "production") {
-  globalForDb.__arenaNextJsPostgresqlPool = pool;
+  globalForDb.__fvellosoPool = pool;
 }
 
 export const db = drizzle(pool);

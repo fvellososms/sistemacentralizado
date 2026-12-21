@@ -3,8 +3,9 @@
  * and the "awaiting verification" notice to the SMS administrator.
  */
 
+import { escapeHtml } from "../../../shared/text/html.ts";
 import { brand } from "../../../config/installation.ts";
-import { numeroNc, type EmailMessage } from "./nc-notification.ts";
+import { formatarData, numeroNc, type EmailMessage } from "./nc-notification.ts";
 import { diasAtePrazo } from "./non-conformities.ts";
 import type { NcLembrete } from "./nc-workflow.ts";
 
@@ -17,14 +18,6 @@ export interface NcEmailData {
   responsavelNome: string;
   responsavelEmail: string;
 }
-
-const escapeHtml = (v: string) =>
-  v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-
-const formatarData = (iso: string) => {
-  const [y, m, d] = iso.split("-");
-  return d && m && y ? `${d}/${m}/${y}` : iso;
-};
 
 function message(to: string, subject: string, eyebrow: string, paragraphs: string[], remetente: string): EmailMessage {
   const text = [...paragraphs, "", "Atenciosamente,", remetente, brand.name].join("\n\n");

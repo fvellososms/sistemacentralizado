@@ -29,6 +29,8 @@ Escreva em linguagem simples: frases curtas, sem nomes de tabelas, bibliotecas o
 - O sistema registra quem fez cada ação em RDO, APR, qualidade e espaço de trabalho.
 
 ### Melhorias
+- Os campos da APR (texto, lista e observações) agora têm o mesmo visual do restante do sistema.
+- O nome que aparece na aba do navegador agora é "Sistema de Gestão Centralizada".
 - Mensagens do sino lidas há mais de 60 dias são apagadas automaticamente.
 - APR: duas pessoas decidindo ao mesmo tempo (aprovar e reprovar) não geram mais um resultado trocado: só a primeira decisão vale, e uma APR aprovada continua imutável.
 - APR: duas pessoas criando uma APR ao mesmo tempo não dão mais erro para uma delas.

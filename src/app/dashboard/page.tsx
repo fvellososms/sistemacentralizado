@@ -1,5 +1,6 @@
 "use client";
 
+import { todayInSaoPaulo as hojeIso } from "@/shared/dates/sao-paulo";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { AppLayout } from "@/components/AppLayout";
@@ -49,7 +50,6 @@ interface OportunidadeResumo {
   dataOcorrencia: string;
 }
 
-const hojeIso = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 
 export default function DashboardPage() {
   const { activeProject, openCreateModal } = useApp();

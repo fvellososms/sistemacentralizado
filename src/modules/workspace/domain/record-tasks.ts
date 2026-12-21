@@ -35,7 +35,7 @@ export function recordTask(input: RecordTaskInput): TaskRecord {
   };
 }
 
-export const brDate = (iso: string) => iso.split("-").reverse().join("/");
+export { brDate } from "../../../shared/dates/iso-date.ts";
 
 /**
  * The task that was planned for work just done on the site: still "a fazer", same collaborator,

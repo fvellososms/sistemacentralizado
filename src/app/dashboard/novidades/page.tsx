@@ -1,5 +1,6 @@
 "use client";
 
+import { brDate as dataBr } from "@/shared/dates/iso-date";
 import React from "react";
 import { Sparkles } from "lucide-react";
 import { AppLayout } from "@/components/AppLayout";
@@ -19,7 +20,6 @@ interface Versao {
 }
 
 const SEM_VERSOES: Versao[] = [];
-const dataBr = (iso: string) => iso.split("-").reverse().join("/");
 
 async function carregar(): Promise<Versao[]> {
   const res = await fetch("/api/novidades");

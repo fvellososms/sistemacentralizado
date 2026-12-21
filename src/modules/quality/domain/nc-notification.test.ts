@@ -31,16 +31,13 @@ describe("NC notification e-mail", () => {
   it("addresses the manager with every NC detail", () => {
     const msg = buildNcNotificationEmail(nc);
     assert.equal(msg.to, "roberto@exemplo.com.br");
-    assert.equal(msg.subject, "Notificação de Oportunidade de Melhoria OM-0007 – Abertura de poço sem guarda-corpo");
+    assert.equal(msg.subject, "Oportunidade de melhoria OM-0007 – Abertura de poço sem guarda-corpo");
     assert.match(msg.text, /^Prezado\(a\) Eng\. Roberto Albuquerque,/);
     for (const trecho of [
-      "Residencial Aurora",
-      "Bloco A · 5º pavimento",
-      "Segurança do trabalho (SST)",
+      "Um colaborador da equipe encontrou uma oportunidade de melhoria \"Abertura de poço sem guarda-corpo\" na Bloco A · 5º pavimento, da obra Residencial Aurora, e identificou a necessidade de uma alteração até 28/10/2026 para que fique em conformidade com o requisito NR-18, item 18.13.1.",
       "Grau: Grave",
       "Data da ocorrência: 25/10/2026",
-      "Requisito violado: NR-18, item 18.13.1",
-      "Prazo para tratamento: 28/10/2026",
+      "Tipo: Segurança do trabalho (SST)",
       nc.descricao,
       "Atenciosamente,",
     ]) {
@@ -48,6 +45,12 @@ describe("NC notification e-mail", () => {
     }
     assert.deepEqual(msg.attachments, []);
     assert.ok(!msg.text.includes("anexo"));
+  });
+
+  it("names who registered the OM when it is known", () => {
+    const msg = buildNcNotificationEmail({ ...nc, registradoPor: "Ana Souza" });
+    assert.ok(msg.text.includes("Ana Souza encontrou uma oportunidade de melhoria"));
+    assert.ok(buildNcNotificationEmail(nc).text.includes("Um colaborador da equipe encontrou uma oportunidade"));
   });
 
   it("escapes user content in the HTML body", () => {

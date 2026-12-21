@@ -300,7 +300,7 @@ function KanbanBoard({
                   return (
                     <div
                       key={stage}
-                      className={`min-h-[72px] rounded-xl p-1.5 space-y-2 transition ${over === key ? "bg-blue-50 ring-2 ring-blue-200" : "bg-slate-50/70"}`}
+                      className={`min-h-[72px] rounded-xl p-1.5 space-y-2 transition ${over === key ? "bg-blue-50 ring-2 ring-blue-200" : "bg-transparent"}`}
                       onDragOver={(e) => {
                         if (dragging?.collaborator === lane.collaborator) {
                           e.preventDefault();

@@ -78,8 +78,8 @@ export function AprResumo({
         {draft.atividades.length === 0 && <p className="text-sm text-slate-500">Nenhuma atividade selecionada.</p>}
         <div className="flex flex-col gap-4">
           {draft.atividades.map((a, i) => (
-            <div key={a.key} className="rounded-lg border border-border-slate-200">
-              <div className="flex flex-wrap items-center gap-2 border-b border-border-slate-200 bg-slate-50 px-4 py-2.5">
+            <div key={a.key} className="rounded-lg border border-slate-200">
+              <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2.5">
                 <span className="text-[11px] font-mono text-slate-400">{String(i + 1).padStart(2, "0")}</span>
                 <span className="font-medium text-slate-800">{a.nome}</span>
                 {a.categoria && <Badge tone="neutral">{a.categoria}</Badge>}
@@ -114,7 +114,7 @@ export function AprResumo({
                                 .filter((c) => c.tipoControle === tipo)
                                 .map((c) => (
                                   <li key={c.key} className="flex flex-wrap items-center gap-2 text-sm text-slate-800-secondary">
-                                    <span className="text-text-emerald-600" aria-hidden>
+                                    <span className="text-emerald-600" aria-hidden>
                                       ✓
                                     </span>
                                     {c.nome}
@@ -128,7 +128,7 @@ export function AprResumo({
                         {removidos.length > 0 && (
                           <ul className="mt-2 flex flex-col gap-1">
                             {removidos.map((c) => (
-                              <li key={c.key} className="rounded-md bg-bg-amber-50 text-amber-700 px-3 py-2 text-xs text-amber-900">
+                              <li key={c.key} className="rounded-md bg-amber-50 text-amber-700 px-3 py-2 text-xs text-amber-900">
                                 <span className="font-medium">Medida obrigatória removida:</span> {c.nome}
                                 <span className="block">Justificativa: {c.justificativa || "—"}</span>
                               </li>

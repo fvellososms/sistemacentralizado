@@ -1,5 +1,6 @@
 "use client";
 
+import { campoClasse, campoRotulo } from "@/shared/forms/campo";
 import React, { ReactNode, useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, Info, AlertTriangle, X } from "lucide-react";
 
@@ -156,8 +157,8 @@ export const Input = ({
   [key: string]: any;
 }) => (
   <div className={className}>
-    {label && <label className="block text-sm font-medium mb-1 text-slate-700">{label} {required && '*'}</label>}
-    <input type={type || "text"} readOnly={readOnly} disabled={disabled} className={`border rounded p-2 w-full focus:ring-2 focus:ring-slate-900 focus:outline-none ${error ? 'border-red-500' : 'border-slate-300'}`} value={value} onChange={onChange} placeholder={placeholder} />
+    {label && <label className={campoRotulo}>{label} {required && '*'}</label>}
+    <input type={type || "text"} readOnly={readOnly} disabled={disabled} className={campoClasse({ erro: !!error })} value={value} onChange={onChange} placeholder={placeholder} />
     {help && <span className="text-slate-500 text-xs mt-1 block">{help}</span>}
     {error && <span className="text-red-500 text-xs mt-1 block">{error}</span>}
   </div>
@@ -182,8 +183,8 @@ export const Select = ({
   [key: string]: any;
 }) => (
   <div className={className}>
-    {label && <label className="block text-sm font-medium mb-1 text-slate-700">{label} {required && '*'}</label>}
-    <select className={`border rounded p-2 w-full focus:ring-2 focus:ring-slate-900 focus:outline-none ${error ? 'border-red-500' : 'border-slate-300'}`} value={value} onChange={onChange}>
+    {label && <label className={campoRotulo}>{label} {required && '*'}</label>}
+    <select className={campoClasse({ erro: !!error })} value={value} onChange={onChange}>
       {children}
     </select>
     {error && <span className="text-red-500 text-xs mt-1 block">{error}</span>}
@@ -213,8 +214,8 @@ export const Textarea = ({
   [key: string]: any;
 }) => (
   <div className={className}>
-    {label && <label className="block text-sm font-medium mb-1 text-slate-700">{label} {required && '*'}</label>}
-    <textarea className={`border rounded p-2 w-full focus:ring-2 focus:ring-slate-900 focus:outline-none ${error ? 'border-red-500' : 'border-slate-300'}`} value={value} onChange={onChange} rows={rows || 3} placeholder={placeholder}></textarea>
+    {label && <label className={campoRotulo}>{label} {required && '*'}</label>}
+    <textarea className={campoClasse({ erro: !!error })} value={value} onChange={onChange} rows={rows || 3} placeholder={placeholder}></textarea>
     {help && <span className="text-slate-500 text-xs mt-1 block">{help}</span>}
     {error && <span className="text-red-500 text-xs mt-1 block">{error}</span>}
   </div>
