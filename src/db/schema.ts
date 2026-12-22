@@ -371,6 +371,15 @@ export const naoConformidades = pgTable("nao_conformidades", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 }, (t) => [index("nao_conformidades_project_data_idx").on(t.projectId, t.dataOcorrencia)]);
 
+// Responsáveis pelo tratamento da OM, um por linha (ordem 0 = principal, também em responsavel_nome/email).
+export const ncResponsaveis = pgTable("nc_responsaveis", {
+  id: serial("id").primaryKey(),
+  ncId: integer("nc_id").notNull().references(() => naoConformidades.id, { onDelete: "cascade" }),
+  ordem: integer("ordem").notNull().default(0),
+  nome: varchar("nome", { length: 255 }).notNull(),
+  email: varchar("email", { length: 255 }).notNull(),
+}, (t) => [index("nc_responsaveis_nc_idx").on(t.ncId)]);
+
 // Plano de ação 5W2H da NC.
 export const ncAcoes = pgTable("nc_acoes", {
   id: serial("id").primaryKey(),

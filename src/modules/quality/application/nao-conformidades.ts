@@ -28,7 +28,9 @@ import {
   defaultNaoConformidadeRepository,
   type NaoConformidadeRepository,
   type NaoConformidadeRow,
+  type NcResponsavelRow,
 } from "../infrastructure/nc-repository";
+import { emailsDosResponsaveis, nomesDosResponsaveis, normalizarResponsaveis, type NcResponsavel } from "../domain/responsaveis";
 
 const parsePorques = (raw: string | null): string[] => {
   try {
@@ -41,24 +43,35 @@ const parsePorques = (raw: string | null): string[] => {
 
 const withStatus = <T extends { status: string }>(nc: T) => ({ ...nc, status: normalizeNcStatus(nc.status) });
 
+/** Responsibles grouped by OM, in order. */
+function responsaveisPorNc(rows: NcResponsavelRow[]): Map<number, NcResponsavel[]> {
+  const mapa = new Map<number, NcResponsavel[]>();
+  for (const r of rows) mapa.set(r.ncId, [...(mapa.get(r.ncId) ?? []), { nome: r.nome, email: r.email }]);
+  return mapa;
+}
+
 /** List with the plan progress of each NC ("2 de 3 ações concluídas"). */
 export async function listNaoConformidades(
   filter: { projectId?: number } = {},
   repo: NaoConformidadeRepository = defaultNaoConformidadeRepository
 ) {
   const ncs = await repo.findMany(filter);
-  const acoes = await repo.listAcoes(ncs.map((nc) => nc.id));
+  const ids = ncs.map((nc) => nc.id);
+  const [acoes, responsaveis] = await Promise.all([repo.listAcoes(ids), repo.listResponsaveis(ids)]);
+  const porNc = responsaveisPorNc(responsaveis);
   return ncs.map((nc) => {
     const { concluidas, total } = progressoPlano(acoes.filter((a) => a.ncId === nc.id).map((a) => ({ status: a.status as "pendente" | "concluida" })));
-    return { ...withStatus(nc), porques: parsePorques(nc.porques), acoesConcluidas: concluidas, acoesTotal: total };
+    const lista = normalizarResponsaveis({ responsavelNome: nc.responsavelNome, responsavelEmail: nc.responsavelEmail, responsaveis: porNc.get(nc.id) });
+    return { ...withStatus(nc), porques: parsePorques(nc.porques), acoesConcluidas: concluidas, acoesTotal: total, responsaveis: lista };
   });
 }
 
 export async function getNaoConformidadeDetail(id: number, repo: NaoConformidadeRepository = defaultNaoConformidadeRepository) {
   const nc = await repo.findById(id);
   if (!nc) throw AppError.notFound("Oportunidade de melhoria não encontrada.");
-  const [acoes, eventos] = await Promise.all([repo.listAcoes([id]), repo.listEventos(id)]);
-  return { ...withStatus(nc), porques: parsePorques(nc.porques), acoes, eventos };
+  const [acoes, eventos, responsaveis] = await Promise.all([repo.listAcoes([id]), repo.listEventos(id), repo.listResponsaveis([id])]);
+  const lista = normalizarResponsaveis({ responsavelNome: nc.responsavelNome, responsavelEmail: nc.responsavelEmail, responsaveis: responsaveisPorNc(responsaveis).get(id) });
+  return { ...withStatus(nc), porques: parsePorques(nc.porques), acoes, eventos, responsaveis: lista };
 }
 
 /**
@@ -77,7 +90,7 @@ export async function createNaoConformidade(
     throw new AppError(Object.values(errors).join(" "), 422, "NC_INVALIDA");
   }
   const naoConformidade = await repo.create({ ...(input as NaoConformidadeInput), criadoPor: actor?.name ?? null, origem: options.origem ?? null });
-  await repo.addEvento(naoConformidade.id, "criada", `Responsável pelo tratamento: ${naoConformidade.responsavelNome}.`, actor?.name ?? null);
+  await repo.addEvento(naoConformidade.id, "criada", `Responsáveis pelo tratamento: ${nomesDosResponsaveis(normalizarResponsaveis(input))}.`, actor?.name ?? null);
   await registerNcTask({
     id: naoConformidade.id,
     numero: numeroNc(naoConformidade.id),
@@ -278,19 +291,21 @@ export async function sendNcReminders(
   mailer: Mailer = defaultMailer
 ): Promise<{ verificadas: number; enviados: number; falhas: number }> {
   const ncs = await repo.findMany();
+  const porNc = responsaveisPorNc(await repo.listResponsaveis(ncs.map((nc) => nc.id)));
   let enviados = 0;
   let falhas = 0;
   for (const nc of ncs) {
     const tipo = ncLembreteDevido(nc, hoje);
     if (!tipo) continue;
-    const result = await mailer.send(buildNcLembreteEmail(nc, tipo, hoje, process.env.SMTP_SENDER_NAME));
+    const responsaveis = porNc.get(nc.id);
+    const result = await mailer.send(buildNcLembreteEmail({ ...nc, responsaveis }, tipo, hoje, process.env.SMTP_SENDER_NAME));
     if (!result.sent) {
       falhas++;
       continue;
     }
     enviados++;
     await repo.update(nc.id, tipo === "vencida" ? { lembreteVencidaEm: new Date() } : { lembretePrazoEm: new Date() });
-    await repo.addEvento(nc.id, "lembrete_enviado", `${tipo === "vencida" ? "Prazo vencido" : "Prazo próximo"} — e-mail para ${nc.responsavelEmail}.`, null);
+    await repo.addEvento(nc.id, "lembrete_enviado", `${tipo === "vencida" ? "Prazo vencido" : "Prazo próximo"} — e-mail para ${emailsDosResponsaveis(normalizarResponsaveis({ responsavelNome: nc.responsavelNome, responsavelEmail: nc.responsavelEmail, responsaveis })).join(", ")}.`, null);
   }
   return { verificadas: ncs.length, enviados, falhas };
 }

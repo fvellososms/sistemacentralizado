@@ -30,7 +30,7 @@ export function MobileMoreSheet({ onClose }: { onClose: () => void }) {
         onClick={onClose}
         aria-current={active ? "page" : undefined}
         className={`flex min-h-11 items-center gap-2 px-2.5 py-2 rounded-xl border transition min-w-0 ${
-          active ? "bg-slate-900 border-slate-900 text-white" : "bg-white border-slate-200/70 text-slate-700 hover:bg-slate-100"
+          active ? "bg-slate-900 border-slate-900 text-white" : "bg-slate-50/80 border-slate-200/70 text-slate-700 hover:bg-slate-100"
         }`}
       >
         <Icon className="w-4 h-4 shrink-0" strokeWidth={1.8} />
@@ -64,7 +64,7 @@ export function MobileMoreSheet({ onClose }: { onClose: () => void }) {
         <div className="overflow-y-auto px-4 pt-3 pb-6">
           <nav className="space-y-3" aria-label="Menu principal">
             {sections.map((section) => (
-              <section key={section.title} className="rounded-2xl border border-slate-100 bg-slate-50/80 p-2.5">
+              <section key={section.title}>
                 <h3 className="px-1 pb-2 mb-2 border-b border-slate-200 text-[12px] font-semibold uppercase tracking-wide text-slate-700">{section.title}</h3>
                 <div className="grid grid-cols-2 gap-1.5">{section.links.map(link)}</div>
               </section>

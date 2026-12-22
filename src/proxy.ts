@@ -19,7 +19,10 @@ import { revalidateSessionClaims } from "@/modules/users/application/session";
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
-  if (isCrossSiteMutation(request.method, pathname, request.headers.get("origin"), request.nextUrl.host)) {
+  // Compare with the Host header (the address the browser used). nextUrl.host is the server's own address in
+  // development (localhost), which would reject the site when it is opened by the LAN address.
+  const host = request.headers.get("host") ?? request.nextUrl.host;
+  if (isCrossSiteMutation(request.method, pathname, request.headers.get("origin"), host)) {
     return NextResponse.json({ error: "Requisição de outro site bloqueada." }, { status: 403 });
   }
 

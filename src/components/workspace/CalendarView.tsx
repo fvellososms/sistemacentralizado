@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, Bell, ChevronLeft, ChevronRight, Pencil, Plus, SquareKanban, Trash2, X } from "lucide-react";
 import { AppLayout } from "@/components/AppLayout";
@@ -11,6 +11,7 @@ import {
   addMonths,
   deadlineState,
   monthGrid,
+  monthStepFromSwipe,
   reminderState,
   sortReminders,
   summarizeReminders,
@@ -153,6 +154,7 @@ export function CalendarView({ abrirNovo = false }: { abrirNovo?: boolean }) {
   const today = todayInSaoPaulo();
   const [month, setMonth] = useState(today.slice(0, 7));
   const [onlyMine, setOnlyMine] = useState(false);
+  const gestoRef = useRef<{ x: number; y: number } | null>(null); // início do arrastar sobre a grade
   const [aberto, setAberto] = useState<Aberto | null>(null); // box over the grid (desktop)
   const [gaveta, setGaveta] = useState<string | null>(null); // day sheet (phones)
   const [editing, setEditing] = useState<{ reminder: Reminder | null; date: string } | null>(abrirNovo ? { reminder: null, date: today } : null);
@@ -314,7 +316,20 @@ export function CalendarView({ abrirNovo = false }: { abrirNovo?: boolean }) {
           <div className="grid grid-cols-7 border-b border-slate-100 text-center text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">
             {WEEKDAYS.map((w) => <div key={w} className="py-2">{w}</div>)}
           </div>
-          <div role="grid" aria-label={monthTitle(month)}>
+          <div
+            role="grid"
+            aria-label={monthTitle(month)}
+            className="touch-pan-y select-none"
+            onPointerDown={(e) => { gestoRef.current = { x: e.clientX, y: e.clientY }; }}
+            onPointerCancel={() => { gestoRef.current = null; }}
+            onPointerUp={(e) => {
+              const inicio = gestoRef.current;
+              gestoRef.current = null;
+              if (!inicio) return;
+              const passo = monthStepFromSwipe(e.clientX - inicio.x, e.clientY - inicio.y);
+              if (passo !== 0) setMonth(addMonths(month, passo));
+            }}
+          >
             {weeks.map((week, row) => (
               <div key={week[0]} role="row" className="grid grid-cols-7 border-b border-slate-100 last:border-b-0">
                 {week.map((d, col) => {
