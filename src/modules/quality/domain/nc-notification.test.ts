@@ -94,3 +94,39 @@ describe("NC photo rules", () => {
     assert.match(validateNaoConformidade({ ...input, fotoUrl: grande }, "2026-10-26").errors.fotoUrl ?? "", /5 MB/);
   });
 });
+
+describe("OM e-mail with several responsibles", () => {
+  const base = {
+    id: 42,
+    projectId: 1,
+    projectName: "Obra X",
+    tipo: "sst" as const,
+    grau: "media" as const,
+    dataOcorrencia: "2026-10-20",
+    localObra: "Bloco A",
+    requisitoViolado: "NR-18",
+    titulo: "Guarda-corpo solto",
+    descricao: "Guarda-corpo solto no 3º pavimento.",
+    responsavelNome: "Ana",
+    responsavelEmail: "ana@empresa.com",
+    prazo: "2026-10-28",
+  };
+
+  it("sends to every responsible and greets them together", () => {
+    const msg = buildNcNotificationEmail({
+      ...base,
+      responsaveis: [
+        { nome: "Ana", email: "ana@empresa.com" },
+        { nome: "Bruno", email: "bruno@empresa.com" },
+      ],
+    });
+    assert.equal(msg.to, "ana@empresa.com, bruno@empresa.com");
+    assert.match(msg.text, /^Prezados\(as\) Ana e Bruno,/m);
+  });
+
+  it("keeps the single-responsible greeting when there is only one", () => {
+    const msg = buildNcNotificationEmail({ ...base });
+    assert.equal(msg.to, "ana@empresa.com");
+    assert.match(msg.text, /^Prezado\(a\) Ana,/m);
+  });
+});

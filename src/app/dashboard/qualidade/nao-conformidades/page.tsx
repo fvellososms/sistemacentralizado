@@ -26,6 +26,13 @@ import {
   type NcTipo,
 } from "@/modules/quality";
 import { NcDetailModal, SITUACAO_FLUXO_STYLE } from "@/components/quality/NcDetailModal";
+import {
+  MAX_RESPONSAVEIS,
+  emailsDosResponsaveis,
+  nomesDosResponsaveis,
+  normalizarResponsaveis,
+  type NcResponsavel,
+} from "@/modules/quality/domain/responsaveis";
 
 interface NaoConformidade extends NaoConformidadeInput {
   id: number;
@@ -263,10 +270,10 @@ function NaoConformidadesConteudo({ abrirNova }: { abrirNova: boolean }) {
                         <div className="flex gap-1.5 sm:col-span-2">
                           <dt className="text-slate-500">Responsável:</dt>
                           <dd className="text-slate-800 font-medium">
-                            {nc.responsavelNome} ·{" "}
-                            <a href={`mailto:${nc.responsavelEmail}`} className="inline-flex items-center gap-1 text-blue-600 hover:underline">
+                            {nomesDosResponsaveis(normalizarResponsaveis(nc))} ·{" "}
+                            <a href={`mailto:${emailsDosResponsaveis(normalizarResponsaveis(nc)).join(",")}`} className="inline-flex items-center gap-1 text-blue-600 hover:underline">
                               <Mail className="w-3 h-3" />
-                              {nc.responsavelEmail}
+                              {emailsDosResponsaveis(normalizarResponsaveis(nc)).join(", ")}
                             </a>
                           </dd>
                         </div>
@@ -361,11 +368,10 @@ function NovaNcModal({
   const hoje = hojeIso();
   const [form, setForm] = useState<Partial<NaoConformidadeInput>>(() => ({
     projectId: activeProject?.id,
-    responsavelNome: activeProject?.managerName ?? "",
-    responsavelEmail: "",
     dataOcorrencia: hoje,
     grau: "media",
   }));
+  const [responsaveis, setResponsaveis] = useState<NcResponsavel[]>(() => [{ nome: activeProject?.managerName ?? "", email: "" }]);
   const [erros, setErros] = useState<NaoConformidadeErrors>({});
   const [salvando, setSalvando] = useState(false);
   const [erroGeral, setErroGeral] = useState<string | null>(null);
@@ -379,8 +385,22 @@ function NovaNcModal({
 
   const trocarObra = (id: number) => {
     const obra = projects.find((p) => p.id === id);
-    setForm((f) => ({ ...f, projectId: id, responsavelNome: obra?.managerName ?? f.responsavelNome }));
+    setForm((f) => ({ ...f, projectId: id }));
+    if (obra?.managerName) setResponsaveis((lista) => lista.map((r, i) => (i === 0 ? { ...r, nome: obra.managerName ?? r.nome } : r)));
     setErros((e) => ({ ...e, projectId: undefined }));
+  };
+
+  const atualizarResponsavel = (indice: number, valores: Partial<NcResponsavel>) => {
+    setResponsaveis((lista) => lista.map((r, i) => (i === indice ? { ...r, ...valores } : r)));
+    setErros((e) => ({ ...e, responsaveis: undefined }));
+  };
+
+  const removerResponsavel = (indice: number) => {
+    setResponsaveis((lista) => lista.filter((_, i) => i !== indice));
+  };
+
+  const adicionarResponsavel = () => {
+    setResponsaveis((lista) => (lista.length < MAX_RESPONSAVEIS ? [...lista, { nome: "", email: "" }] : lista));
   };
 
   const escolherFoto = async (file: File | undefined) => {
@@ -400,7 +420,8 @@ function NovaNcModal({
   };
 
   const salvar = async () => {
-    const { isValid, errors } = validateNaoConformidade(form, hoje);
+    const dados = { ...form, responsaveis };
+    const { isValid, errors } = validateNaoConformidade(dados, hoje);
     setErros(errors);
     if (!isValid) return;
     setSalvando(true);
@@ -410,11 +431,11 @@ function NovaNcModal({
       const res = await fetch("/api/qualidade/nao-conformidades", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, projectName: obra?.name }),
+        body: JSON.stringify({ ...dados, projectName: obra?.name }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Falha ao registrar a oportunidade de melhoria.");
-      onSaved(data.email ?? { sent: false, reason: "resultado do envio desconhecido." }, form.responsavelEmail!.trim());
+      onSaved(data.email ?? { sent: false, reason: "resultado do envio desconhecido." }, responsaveis.map((r) => r.email.trim()).filter(Boolean).join(", "));
     } catch (e) {
       setErroGeral(e instanceof Error ? e.message : "Falha ao registrar a oportunidade de melhoria.");
     } finally {
@@ -633,27 +654,47 @@ function NovaNcModal({
           <section className="space-y-4">
             <h3 className="text-[13px] font-semibold text-slate-900">Responsável e prazo</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <label htmlFor="nc-resp-nome" className={labelClass}>Responsável pela obra *</label>
-                <input
-                  id="nc-resp-nome"
-                  value={form.responsavelNome ?? ""}
-                  onChange={(e) => set("responsavelNome", e.target.value)}
-                  className={campo("responsavelNome")}
-                />
-                {erro("responsavelNome")}
-              </div>
-              <div>
-                <label htmlFor="nc-resp-email" className={labelClass}>E-mail do responsável *</label>
-                <input
-                  id="nc-resp-email"
-                  type="email"
-                  placeholder="nome@empresa.com.br"
-                  value={form.responsavelEmail ?? ""}
-                  onChange={(e) => set("responsavelEmail", e.target.value)}
-                  className={campo("responsavelEmail")}
-                />
-                {erro("responsavelEmail")}
+              <div className="sm:col-span-3">
+                <span className={labelClass}>Responsáveis pelo tratamento *</span>
+                <div className="space-y-2">
+                  {responsaveis.map((r, i) => (
+                    <div key={i} className="grid grid-cols-1 sm:grid-cols-[1fr_1.4fr_auto] gap-2 items-start">
+                      <input
+                        aria-label={`Nome do responsável ${i + 1}`}
+                        placeholder="Nome"
+                        value={r.nome}
+                        onChange={(e) => atualizarResponsavel(i, { nome: e.target.value })}
+                        className={`${inputClass} ${erros.responsaveis ? "border-red-300" : "border-slate-200"}`}
+                      />
+                      <input
+                        aria-label={`E-mail do responsável ${i + 1}`}
+                        type="email"
+                        placeholder="nome@empresa.com.br"
+                        value={r.email}
+                        onChange={(e) => atualizarResponsavel(i, { email: e.target.value })}
+                        className={`${inputClass} ${erros.responsaveis ? "border-red-300" : "border-slate-200"}`}
+                      />
+                      {responsaveis.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => removerResponsavel(i)}
+                          aria-label={`Remover responsável ${i + 1}`}
+                          className="h-[42px] px-3 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                {erro("responsaveis")}
+                {responsaveis.length < MAX_RESPONSAVEIS && (
+                  <button type="button" onClick={adicionarResponsavel} className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-slate-700 hover:underline">
+                    <Plus className="w-3.5 h-3.5" />
+                    Adicionar responsável
+                  </button>
+                )}
+                <p className="mt-1 text-[11.5px] text-slate-500">Todos recebem o e-mail de abertura e os lembretes de prazo.</p>
               </div>
               <div>
                 <label htmlFor="nc-prazo" className={labelClass}>Prazo para resolver *</label>

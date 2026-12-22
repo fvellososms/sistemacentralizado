@@ -3,6 +3,7 @@
  */
 
 import { PHOTO_MAX_BYTES, parseImageDataUrl } from "../../../shared/photos/image-data-url.ts";
+import { normalizarResponsaveis, validarResponsaveis, type NcResponsavel } from "./responsaveis.ts";
 
 export const NC_TIPOS = {
   sst: "Segurança do trabalho (SST)",
@@ -40,6 +41,8 @@ export interface NaoConformidadeInput {
   descricao: string;
   responsavelNome: string;
   responsavelEmail: string;
+  /** Lista completa dos responsáveis (o primeiro é o principal, igual aos campos acima). */
+  responsaveis?: Array<Partial<NcResponsavel>> | null;
   prazo: string; // YYYY-MM-DD
   fotoUrl?: string | null; // optional photo as an image data URL (base64)
 }
@@ -52,7 +55,6 @@ export const NC_FOTO_MAX_BYTES = PHOTO_MAX_BYTES;
 export { parseImageDataUrl };
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const isValidDate = (v: unknown): v is string =>
   typeof v === "string" && DATE_RE.test(v) && !isNaN(new Date(`${v}T12:00:00Z`).getTime());
@@ -81,10 +83,8 @@ export function validateNaoConformidade(
   if (!filled(input.requisitoViolado)) errors.requisitoViolado = "Informe o requisito violado.";
   if (!filled(input.titulo)) errors.titulo = "Informe o título da OM.";
   if (!filled(input.descricao)) errors.descricao = "Descreva a OM (o que, onde e quando).";
-  if (!filled(input.responsavelNome)) errors.responsavelNome = "Informe o responsável pela obra.";
-
-  if (!filled(input.responsavelEmail)) errors.responsavelEmail = "Informe o e-mail do responsável.";
-  else if (!EMAIL_RE.test(input.responsavelEmail!.trim())) errors.responsavelEmail = "E-mail inválido.";
+  const erroResponsaveis = validarResponsaveis(normalizarResponsaveis(input));
+  if (erroResponsaveis) errors.responsaveis = erroResponsaveis;
 
   if (!isValidDate(input.prazo)) errors.prazo = "Informe o prazo para resolver a OM.";
   else if (isValidDate(input.dataOcorrencia) && input.prazo < input.dataOcorrencia)

@@ -4,4 +4,5 @@ export * from "./domain/tasks";
 export * from "./domain/eso-import";
 export * from "./domain/companies";
 export * from "./domain/reminders";
+export * from "./domain/month-swipe";
 export * from "./domain/activity-label";

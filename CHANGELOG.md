@@ -11,6 +11,8 @@ Escreva em linguagem simples: frases curtas, sem nomes de tabelas, bibliotecas o
 ## [Não lançado]
 
 ### Novidades
+- Na oportunidade de melhoria, você pode indicar mais de um responsável. Todos recebem o e-mail de abertura e os lembretes de prazo; o primeiro da lista é o principal.
+- No calendário, arraste a grade para a esquerda ou para a direita para mudar de mês (no celular e no computador).
 - Novo **Portal de Documentos** (menu Documentos), para acompanhar o acervo técnico de cada obra: o que já foi cadastrado, o que falta e o que está vencido ou perto de vencer. Tem painel, relatórios para imprimir ou exportar, importação da lista de documentos esperados e controle de quem pode ver e alterar. **O envio e a abertura de arquivos ainda não estão disponíveis.**
 - Toda sexta-feira, perto das 8h, o Fábio Velloso recebe por e-mail o resumo das entregas atrasadas: quantas tarefas do quadro, OMs e eventos ESO estão atrasados, quais colaboradores estão atrasados e o nome de cada item, com o relatório semanal da equipe em PDF anexado (desempenho da semana, comparação com o mês anterior e tarefas concluídas e atrasadas de cada colaborador). O e-mail sai mesmo quando não há atrasos. Se o envio falhar, os administradores recebem um aviso no sino e por e-mail, e o sistema tenta de novo todos os dias às 8h até a próxima sexta-feira; o reenvio diz claramente que está atrasado.
 - Novas categorias para tarefas e atividades: Relatórios, Sistemas e tecnologia, Processos e fluxogramas, Saúde ocupacional, Comunicação e Comercial e Financeiro.
@@ -29,6 +31,7 @@ Escreva em linguagem simples: frases curtas, sem nomes de tabelas, bibliotecas o
 - O sistema registra quem fez cada ação em RDO, APR, qualidade e espaço de trabalho.
 
 ### Melhorias
+- No menu do celular, cada grupo deixou de ficar dentro de outra caixa; os itens mantêm o fundo cinza claro.
 - Os campos da APR (texto, lista e observações) agora têm o mesmo visual do restante do sistema.
 - O nome que aparece na aba do navegador agora é "Sistema de Gestão Centralizada".
 - Mensagens do sino lidas há mais de 60 dias são apagadas automaticamente.
@@ -41,6 +44,7 @@ Escreva em linguagem simples: frases curtas, sem nomes de tabelas, bibliotecas o
 - Login: se o navegador estiver com o armazenamento cheio ou bloqueado, a entrada não é mais recusada por isso.
 
 ### Técnico
+- Migração 0022: tabela nc_responsaveis (uma linha por responsável da OM). OMs antigas continuam com o responsável único em nao_conformidades e são lidas do campo antigo.
 - Obras fixas removidas do código (`STATIC_PROJECTS`, antes Hotel Marina, Smart Fit Leme e LMSG Galpão 29): as obras vêm só do banco, e uma instalação nova começa sem nenhuma e mostra "Nenhuma obra cadastrada" com o botão para cadastrar. O banco da FVelloso não muda (as 3 obras já estão gravadas nele, ids 9901 a 9903). Mudanças de comportamento: se o banco cair, a lista de obras passa a ser a última lida (ou erro 503 se o servidor acabou de iniciar), no lugar das 3 fixas; salvar um RDO de obra inexistente agora responde 404 e não recria a obra.
 - Migrações limpas para instalações novas: 0005, 0009, 0010 e 0013 deixaram de inserir empresas, obra, 3 contas de colaboradores e 51 modelos de checklist (estes agora em `drizzle/seeds/checklists-fvcheck.sql`, opcional). Bancos que já aplicaram essas migrações não mudam (verificado: reaplicar não altera nada e a estrutura fica idêntica). Novo comando `npm run criar-admin` cria o primeiro administrador.
 - Relatório semanal da equipe (`src/modules/weekly-report`): roda dentro do job diário `/api/cron/avisos-gestores`, todo dia decide o que fazer (`domain/schedule.ts`): na sexta envia; se falhar, registra `weekly_report_failed`, avisa os gestores no sino (aviso único por sexta, atualizado a cada tentativa), manda um e-mail de alerta ao administrador na primeira falha (`NC_VERIFICACAO_EMAIL` ou o administrador principal) e tenta de novo diariamente até a próxima sexta, sempre com os dados de sexta às 8h. Uma sexta em que o job nem rodou também é recuperada no dia seguinte, a menos que o sistema nunca tenha enviado nenhum relatório. O histórico de ações `weekly_report_sent` impede o envio duplo. O job passou de 11h10 para 11h00 UTC (8h em Brasília). Variáveis na Vercel: `SMTP_*`, `RELATORIO_SEMANAL_EMAIL` (destinatário), `SITE_URL` e `CRON_SECRET`. Envio manual: `GET /api/cron/relatorio-semanal?forcar=1` com `Authorization: Bearer <CRON_SECRET>`. Ao configurar o SMTP, os e-mails de OM e de menção, que ficavam mudos, também passam a sair.

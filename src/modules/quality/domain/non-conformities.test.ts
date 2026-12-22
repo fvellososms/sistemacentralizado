@@ -30,7 +30,7 @@ describe("Quality Non-Conformity Rules", () => {
     assert.equal(res.isValid, false);
     for (const campo of [
       "projectId", "tipo", "grau", "dataOcorrencia", "localObra", "requisitoViolado",
-      "titulo", "descricao", "responsavelNome", "responsavelEmail", "prazo",
+      "titulo", "descricao", "responsaveis", "prazo",
     ]) {
       assert.ok(campo in res.errors, `missing error for ${campo}`);
     }
@@ -48,7 +48,17 @@ describe("Quality Non-Conformity Rules", () => {
 
   it("rejects an invalid e-mail", () => {
     const res = validateNaoConformidade({ ...valida, responsavelEmail: "roberto@exemplo" }, HOJE);
-    assert.equal(res.errors.responsavelEmail, "E-mail inválido.");
+    assert.equal(res.errors.responsaveis, "E-mail inválido: roberto@exemplo.");
+  });
+
+  it("accepts several responsibles and checks each one", () => {
+    const duas = [
+      { nome: "Roberto", email: "roberto@empresa.com" },
+      { nome: "Ana", email: "ana@empresa.com" },
+    ];
+    assert.equal(validateNaoConformidade({ ...valida, responsaveis: duas }, HOJE).isValid, true);
+    const semEmail = validateNaoConformidade({ ...valida, responsaveis: [duas[0], { nome: "Bruno", email: "" }] }, HOJE);
+    assert.match(semEmail.errors.responsaveis ?? "", /e-mail de cada responsável/);
   });
 
   it("rejects a future occurrence and a deadline before the occurrence", () => {

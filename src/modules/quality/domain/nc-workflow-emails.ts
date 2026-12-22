@@ -8,6 +8,7 @@ import { brand } from "../../../config/installation.ts";
 import { formatarData, numeroNc, type EmailMessage } from "./nc-notification.ts";
 import { diasAtePrazo } from "./non-conformities.ts";
 import type { NcLembrete } from "./nc-workflow.ts";
+import { emailsDosResponsaveis, nomesDosResponsaveis, normalizarResponsaveis, type NcResponsavel } from "./responsaveis.ts";
 
 export interface NcEmailData {
   id: number;
@@ -17,6 +18,8 @@ export interface NcEmailData {
   prazo: string;
   responsavelNome: string;
   responsavelEmail: string;
+  /** Lista completa; sem ela, vale o responsável principal. */
+  responsaveis?: NcResponsavel[] | null;
 }
 
 function message(to: string, subject: string, eyebrow: string, paragraphs: string[], remetente: string): EmailMessage {
@@ -42,11 +45,11 @@ export function buildNcLembreteEmail(nc: NcEmailData, tipo: NcLembrete, hoje: st
         ? `vence hoje (${formatarData(nc.prazo)})`
         : `vence em ${dias} dia(s), em ${formatarData(nc.prazo)}`;
   return message(
-    nc.responsavelEmail,
+    emailsDosResponsaveis(normalizarResponsaveis(nc)).join(", "),
     `${tipo === "vencida" ? "Prazo vencido" : "Lembrete de prazo"}: ${numero} – ${nc.titulo}`,
     `Lembrete de Oportunidade de Melhoria · ${numero}`,
     [
-      `Prezado(a) ${nc.responsavelNome},`,
+      `${normalizarResponsaveis(nc).length > 1 ? "Prezados(as)" : "Prezado(a)"} ${nomesDosResponsaveis(normalizarResponsaveis(nc))},`,
       `A oportunidade de melhoria ${numero} "${nc.titulo}", registrada na ${obra} (${nc.localObra}), ${situacao}.`,
       tipo === "vencida"
         ? "Solicitamos a conclusão imediata das ações do plano e o registro das evidências no sistema. Caso precise de mais prazo, solicite a prorrogação ao setor de SMS com a devida justificativa."

@@ -1,5 +1,6 @@
 "use client";
 
+import { emailsDosResponsaveis, nomesDosResponsaveis, normalizarResponsaveis } from "@/modules/quality/domain/responsaveis";
 import { todayInSaoPaulo as hojeIso } from "@/shared/dates/sao-paulo";
 import React, { useCallback, useEffect, useState } from "react";
 import { Camera, CheckCircle2, ChevronDown, Clock3, Pencil, Plus, Send, Trash2, X } from "lucide-react";
@@ -262,7 +263,7 @@ export function NcDetailModal({
                   <Item k="Grau" v={NC_GRAUS[nc.grau] ?? nc.grau} />
                   <Item k="Ocorrência" v={formatarData(nc.dataOcorrencia)} />
                   <Item k="Requisito" v={nc.requisitoViolado} />
-                  <Item k="Responsável" v={`${nc.responsavelNome} · ${nc.responsavelEmail}`} />
+                  <Item k={normalizarResponsaveis(nc).length > 1 ? "Responsáveis" : "Responsável"} v={`${nomesDosResponsaveis(normalizarResponsaveis(nc))} · ${emailsDosResponsaveis(normalizarResponsaveis(nc)).join(", ")}`} />
                   <Item k="Registrada por" v={nc.criadoPor ?? "—"} />
                 </dl>
                 <p className="mt-3 text-[12.5px] text-slate-700 whitespace-pre-line">{nc.descricao}</p>

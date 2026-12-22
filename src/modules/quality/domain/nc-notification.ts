@@ -4,6 +4,7 @@
  */
 
 import { escapeHtml } from "../../../shared/text/html.ts";
+import { emailsDosResponsaveis, nomesDosResponsaveis, normalizarResponsaveis } from "./responsaveis.ts";
 import { brand } from "../../../config/installation.ts";
 import {
   NC_GRAUS,
@@ -49,6 +50,8 @@ export function buildNcNotificationEmail(nc: NcNotificationData, remetente = "Se
   const obra = nc.projectName?.trim() || `Obra nº ${nc.projectId}`;
   const foto = nc.fotoUrl ? parseImageDataUrl(nc.fotoUrl) : null;
   const quem = nc.registradoPor?.trim() || "Um colaborador da equipe";
+  const lista = normalizarResponsaveis(nc);
+  const saudacao = `${lista.length > 1 ? "Prezados(as)" : "Prezado(a)"} ${nomesDosResponsaveis(lista)}`;
   const prazo = formatarData(nc.prazo);
 
   const frase =
@@ -65,7 +68,7 @@ export function buildNcNotificationEmail(nc: NcNotificationData, remetente = "Se
   const anexo = foto ? "Segue em anexo o registro fotográfico da oportunidade de melhoria." : null;
 
   const text = [
-    `Prezado(a) ${nc.responsavelNome},`,
+    `${saudacao},`,
     "",
     frase,
     "",
@@ -99,7 +102,7 @@ export function buildNcNotificationEmail(nc: NcNotificationData, remetente = "Se
 <html lang="pt-BR"><body style="margin:0;padding:24px;background:#f8fafc;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;color:#0f172a">
 <div style="max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:28px">
 <p style="margin:0 0 16px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#64748b">Oportunidade de melhoria · ${escapeHtml(numero)}</p>
-<p>Prezado(a) ${escapeHtml(nc.responsavelNome)},</p>
+<p>${escapeHtml(saudacao)},</p>
 <p style="font-size:15px">${escapeHtml(frase)}</p>
 <p style="margin:0 0 4px;color:#64748b">Descrição</p>
 <p style="margin:0 0 16px;white-space:pre-line">${escapeHtml(nc.descricao)}</p>
@@ -110,7 +113,7 @@ ${foto ? `<p>${escapeHtml(anexo!)}</p><img src="cid:${attachments[0].cid}" alt="
 </div></body></html>`;
 
   return {
-    to: nc.responsavelEmail.trim(),
+    to: emailsDosResponsaveis(lista).join(", "),
     subject: `Oportunidade de melhoria ${numero} – ${nc.titulo}`,
     text,
     html,
